@@ -1,0 +1,1829 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>思維棒圖互動教學軟件</title>
+  <!-- 載入 Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 載入 Noto Sans TC 繁體中文字型 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <!-- 載入 Lucide Icons 圖示庫 -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    body {
+      font-family: 'Noto Sans TC', sans-serif;
+      user-select: none;
+      overflow: hidden;
+    }
+
+    /* 畫布網格背景 */
+    .canvas-grid {
+      background-color: #f8fafc;
+      background-image:
+        linear-gradient(to right, rgba(148, 163, 184, 0.18) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(148, 163, 184, 0.18) 1px, transparent 1px),
+        linear-gradient(to right, rgba(148, 163, 184, 0.35) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(148, 163, 184, 0.35) 1px, transparent 1px);
+      background-size: 20px 20px, 20px 20px, 100px 100px, 100px 100px;
+    }
+
+    .canvas-no-grid {
+      background-color: #f8fafc;
+    }
+
+    /* 棒圖拉動手把 */
+    .resize-handle {
+      opacity: 0;
+      transition: opacity 0.15s ease, transform 0.15s ease;
+    }
+    .bar-node:hover .resize-handle,
+    .bar-node.selected .resize-handle {
+      opacity: 1;
+    }
+
+    /* 自訂捲軸 */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 h-screen flex flex-col">
+
+  <!-- 頂部導覽與主要工具列 -->
+  <header class="bg-white border-b border-slate-200 px-3 py-2 flex flex-wrap items-center justify-between gap-2 shadow-sm z-30">
+    <!-- 品牌標題 -->
+    <div class="flex items-center gap-2.5">
+      <div class="bg-indigo-600 text-white p-2 rounded-xl shadow-sm">
+        <i data-lucide="bar-chart-horizontal" class="w-5 h-5"></i>
+      </div>
+      <div>
+        <h1 class="text-base md:text-lg font-bold text-slate-800 leading-tight">思維棒圖互動教學軟件</h1>
+        <p class="text-[11px] text-slate-500 hidden sm:block">視覺化數學解題 • 自由拖曳 • 課堂即時演示</p>
+      </div>
+    </div>
+
+    <!-- 中央：題型範例快速切換 -->
+    <div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl border border-slate-200 overflow-x-auto max-w-full">
+      <span class="text-xs font-bold text-slate-500 px-2 whitespace-nowrap">題型庫：</span>
+      <button onclick="loadPreset('free')" id="preset-free" class="preset-btn px-2.5 py-1.5 rounded-lg text-xs font-medium transition whitespace-nowrap bg-white text-indigo-700 shadow-sm">
+        自由創作
+      </button>
+      <button onclick="loadPreset('sumDiff')" id="preset-sumDiff" class="preset-btn px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-white/70 transition whitespace-nowrap">
+        和差問題
+      </button>
+      <button onclick="loadPreset('multiples')" id="preset-multiples" class="preset-btn px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-white/70 transition whitespace-nowrap">
+        倍數問題
+      </button>
+      <button onclick="loadPreset('fractions')" id="preset-fractions" class="preset-btn px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-white/70 transition whitespace-nowrap">
+        分數與部分
+      </button>
+      <button onclick="loadPreset('comparison')" id="preset-comparison" class="preset-btn px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-white/70 transition whitespace-nowrap">
+        比較問題
+      </button>
+    </div>
+
+    <!-- 右側：課堂控制功能 -->
+    <div class="flex items-center gap-1.5">
+      <!-- 問答遮罩模式 -->
+      <button id="btn-toggle-mask" onclick="toggleMaskAll()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100 transition shadow-sm" title="將所有數值隱藏為 ? 進行課堂提問">
+        <i data-lucide="eye-off" class="w-4 h-4" id="icon-mask"></i>
+        <span id="text-mask">隱藏答案 (?)</span>
+      </button>
+
+      <!-- 網格對齊開關 -->
+      <button id="btn-snap" onclick="toggleSnap()" class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-medium bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 transition" title="開啟或關閉 20px 網格自動對齊">
+        <i data-lucide="grid" class="w-4 h-4"></i>
+        <span class="hidden md:inline">網格對齊: 開</span>
+      </button>
+
+      <!-- 復原 / 重做 -->
+      <div class="flex items-center bg-slate-100 rounded-xl p-0.5 border border-slate-200">
+        <button onclick="undo()" id="btn-undo" class="p-1.5 rounded-lg text-slate-600 hover:bg-white disabled:opacity-40 transition" title="復原 (Ctrl+Z)">
+          <i data-lucide="undo-2" class="w-4 h-4"></i>
+        </button>
+        <button onclick="redo()" id="btn-redo" class="p-1.5 rounded-lg text-slate-600 hover:bg-white disabled:opacity-40 transition" title="重做 (Ctrl+Y)">
+          <i data-lucide="redo-2" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- 匯出圖片 -->
+      <button onclick="exportCanvasToPNG()" class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-medium bg-emerald-600 text-white hover:bg-emerald-700 transition shadow-sm" title="匯出目前思維棒圖為 PNG 圖片">
+        <i data-lucide="download" class="w-4 h-4"></i>
+        <span class="hidden sm:inline">匯出圖片</span>
+      </button>
+
+      <!-- 清空畫布 -->
+      <button onclick="confirmClearCanvas()" class="p-1.5 rounded-xl text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition" title="清空畫布">
+        <i data-lucide="trash-2" class="w-4 h-4"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- 題目提示橫幅（載入預設題型或自訂題目時顯示） -->
+  <div id="problem-banner" class="bg-indigo-50/90 border-b border-indigo-200 px-4 py-2 flex items-center justify-between gap-3 transition-all">
+    <div class="flex items-center gap-2.5 flex-1 min-w-0">
+      <span class="px-2 py-0.5 bg-indigo-600 text-white text-xs font-bold rounded-md shrink-0">題目情境</span>
+      <input id="problem-text-input" type="text" value="自由創作模式：點擊左側工具新增思維棒圖、大括號或對齊虛線，拖曳棒圖邊緣可自由調整長度。"
+        class="bg-transparent border-b border-transparent hover:border-indigo-300 focus:border-indigo-600 focus:bg-white focus:px-2 py-0.5 rounded text-sm font-medium text-indigo-950 w-full outline-none transition"
+        title="點擊可直接編輯題目文字" />
+    </div>
+    <div class="flex items-center gap-2 shrink-0">
+      <button onclick="toggleProblemBanner()" class="text-xs text-indigo-600 hover:text-indigo-800 font-medium px-2 py-1 rounded hover:bg-indigo-100">
+        收合題目
+      </button>
+    </div>
+  </div>
+
+  <!-- 主工作區：左側工具欄 + 中央互動畫布 + 右側屬性面板 -->
+  <div class="flex-1 flex overflow-hidden relative">
+
+    <!-- 左側新增元件與教學工具列 -->
+    <aside class="w-16 md:w-52 bg-white border-r border-slate-200 flex flex-col justify-between p-2.5 overflow-y-auto z-20 shrink-0">
+      <div class="space-y-4">
+        <!-- 區塊 1：新增思維棒圖 -->
+        <div>
+          <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2 hidden md:block">新增思維棒圖</p>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-1.5">
+            <button onclick="addBar('blue', 'solid')" class="flex items-center justify-center md:justify-start gap-2 p-2 rounded-xl border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-800 transition" title="新增藍色實線棒">
+              <span class="w-4 h-4 rounded bg-blue-500 shrink-0 shadow-inner"></span>
+              <span class="text-xs font-bold hidden md:inline">藍色棒</span>
+            </button>
+            <button onclick="addBar('emerald', 'solid')" class="flex items-center justify-center md:justify-start gap-2 p-2 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 transition" title="新增綠色實線棒">
+              <span class="w-4 h-4 rounded bg-emerald-500 shrink-0 shadow-inner"></span>
+              <span class="text-xs font-bold hidden md:inline">綠色棒</span>
+            </button>
+            <button onclick="addBar('orange', 'solid')" class="flex items-center justify-center md:justify-start gap-2 p-2 rounded-xl border border-orange-200 bg-orange-50 hover:bg-orange-100 text-orange-800 transition" title="新增橙色實線棒">
+              <span class="w-4 h-4 rounded bg-orange-500 shrink-0 shadow-inner"></span>
+              <span class="text-xs font-bold hidden md:inline">橙色棒</span>
+            </button>
+            <button onclick="addBar('purple', 'solid')" class="flex items-center justify-center md:justify-start gap-2 p-2 rounded-xl border border-purple-200 bg-purple-50 hover:bg-purple-100 text-purple-800 transition" title="新增紫色實線棒">
+              <span class="w-4 h-4 rounded bg-purple-500 shrink-0 shadow-inner"></span>
+              <span class="text-xs font-bold hidden md:inline">紫色棒</span>
+            </button>
+            <button onclick="addBar('rose', 'solid')" class="flex items-center justify-center md:justify-start gap-2 p-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-800 transition" title="新增紅色實線棒">
+              <span class="w-4 h-4 rounded bg-rose-500 shrink-0 shadow-inner"></span>
+              <span class="text-xs font-bold hidden md:inline">紅色棒</span>
+            </button>
+            <button onclick="addBar('amber', 'solid')" class="flex items-center justify-center md:justify-start gap-2 p-2 rounded-xl border border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-800 transition" title="新增黃色實線棒">
+              <span class="w-4 h-4 rounded bg-amber-400 shrink-0 shadow-inner"></span>
+              <span class="text-xs font-bold hidden md:inline">黃色棒</span>
+            </button>
+          </div>
+          <!-- 虛線比較棒 -->
+          <button onclick="addBar('slate', 'dashed')" class="mt-1.5 w-full flex items-center justify-center md:justify-start gap-2 p-2 rounded-xl border-2 border-dashed border-slate-400 bg-slate-50 hover:bg-slate-100 text-slate-700 transition" title="新增虛線相差/比較棒">
+            <i data-lucide="square-dashed" class="w-4 h-4 text-slate-600 shrink-0"></i>
+            <span class="text-xs font-bold hidden md:inline">虛線比較棒</span>
+          </button>
+        </div>
+
+        <!-- 區塊 2：標記與輔助線 -->
+        <div class="pt-2 border-t border-slate-100">
+          <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2 hidden md:block">括號與輔助線</p>
+          <div class="space-y-1.5">
+            <button onclick="addBracket('bottom')" class="w-full flex items-center justify-center md:justify-start gap-2 p-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 transition shadow-2xs" title="新增下方總括大括號">
+              <i data-lucide="curly-braces" class="w-4 h-4 text-indigo-600 shrink-0"></i>
+              <span class="text-xs font-bold hidden md:inline">下方大括號 ︸</span>
+            </button>
+            <button onclick="addBracket('top')" class="w-full flex items-center justify-center md:justify-start gap-2 p-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 transition shadow-2xs" title="新增上方總括大括號">
+              <i data-lucide="curly-braces" class="w-4 h-4 text-teal-600 shrink-0"></i>
+              <span class="text-xs font-bold hidden md:inline">上方大括號 ︷</span>
+            </button>
+            <button onclick="addGuideLine()" class="w-full flex items-center justify-center md:justify-start gap-2 p-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 transition shadow-2xs" title="新增垂直對齊虛線">
+              <i data-lucide="move-vertical" class="w-4 h-4 text-rose-500 shrink-0"></i>
+              <span class="text-xs font-bold hidden md:inline">垂直對齊虛線</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 區塊 3：課堂畫筆標註 -->
+        <div class="pt-2 border-t border-slate-100">
+          <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2 hidden md:block">課堂畫筆標註</p>
+          <div class="space-y-1.5">
+            <button id="btn-mode-select" onclick="setInteractionMode('select')" class="w-full flex items-center justify-center md:justify-start gap-2 p-2 rounded-xl bg-indigo-600 text-white font-bold text-xs transition shadow-sm" title="切換為選取與拖曳模式">
+              <i data-lucide="mouse-pointer-2" class="w-4 h-4 shrink-0"></i>
+              <span class="hidden md:inline">選取 / 拖曳</span>
+            </button>
+            <button id="btn-mode-draw" onclick="setInteractionMode('draw')" class="w-full flex items-center justify-center md:justify-start gap-2 p-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs transition" title="在畫布上手寫公式或圈選重點">
+              <i data-lucide="pen-tool" class="w-4 h-4 text-rose-500 shrink-0"></i>
+              <span class="hidden md:inline">畫筆手寫標註</span>
+            </button>
+
+            <!-- 畫筆顏色與清除（畫筆模式時展開） -->
+            <div id="draw-tools-panel" class="hidden p-2 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
+              <div class="flex items-center justify-around gap-1">
+                <button onclick="setPenColor('#ef4444')" class="w-5 h-5 rounded-full bg-red-500 ring-2 ring-offset-1 ring-red-500 pen-color-btn" data-color="#ef4444" title="紅色畫筆"></button>
+                <button onclick="setPenColor('#2563eb')" class="w-5 h-5 rounded-full bg-blue-600 pen-color-btn" data-color="#2563eb" title="藍色畫筆"></button>
+                <button onclick="setPenColor('#059669')" class="w-5 h-5 rounded-full bg-emerald-600 pen-color-btn" data-color="#059669" title="綠色畫筆"></button>
+                <button onclick="setPenColor('#1e293b')" class="w-5 h-5 rounded-full bg-slate-800 pen-color-btn" data-color="#1e293b" title="黑色畫筆"></button>
+              </div>
+              <button onclick="clearDrawings()" class="w-full py-1 px-2 text-[11px] font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-lg border border-rose-200 transition">
+                清除所有筆跡
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 底部操作提示 -->
+      <div class="hidden md:block bg-slate-50 p-2.5 rounded-xl border border-slate-200 text-[11px] text-slate-500 space-y-1 mt-4">
+        <p class="font-bold text-slate-700">操作小貼士：</p>
+        <p>• 拖曳棒圖左右邊緣可調整長度</p>
+        <p>• 雙擊棒圖或括號可直接編輯文字</p>
+        <p>• 遮罩模式下點擊棒圖可單獨揭曉</p>
+      </div>
+    </aside>
+
+    <!-- 中央互動思維棒圖畫布區 -->
+    <main id="canvas-wrapper" class="flex-1 relative overflow-auto canvas-grid">
+      <!-- 畫布內部工作區域（提供充足拖曳空間） -->
+      <div id="workspace" class="relative w-[1600px] h-[1100px] min-w-full min-h-full">
+        <!-- SVG 層：渲染大括號與對齊虛線 -->
+        <svg id="svg-layer" class="absolute inset-0 w-full h-full pointer-events-none z-10"></svg>
+
+        <!-- HTML 節點層：渲染可拖曳的思維棒圖與互動控制點 -->
+        <div id="elements-layer" class="absolute inset-0 w-full h-full z-20"></div>
+
+        <!-- 手寫畫筆 Canvas 層 -->
+        <canvas id="draw-canvas" width="1600" height="1100" class="absolute inset-0 w-full h-full z-30 pointer-events-none"></canvas>
+      </div>
+
+      <!-- 浮動快捷操作列（選取元件時顯示於底部中央） -->
+      <div id="floating-quick-bar" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 bg-slate-900/95 text-white px-4 py-2 rounded-2xl shadow-xl items-center gap-3 z-40 backdrop-blur-sm border border-slate-700">
+        <span id="quick-bar-title" class="text-xs font-bold text-indigo-300">已選取棒圖</span>
+        <div class="h-4 w-px bg-slate-700"></div>
+        <button onclick="duplicateSelected()" class="flex items-center gap-1 text-xs hover:text-indigo-300 transition" title="複製一模一樣的棒圖">
+          <i data-lucide="copy" class="w-3.5 h-3.5"></i> 複製棒圖
+        </button>
+        <button onclick="quickSplitBar(2)" class="text-xs bg-slate-800 hover:bg-slate-700 px-2 py-1 rounded-lg transition" title="等分為 2 份">2等分</button>
+        <button onclick="quickSplitBar(3)" class="text-xs bg-slate-800 hover:bg-slate-700 px-2 py-1 rounded-lg transition" title="等分為 3 份">3等分</button>
+        <button onclick="quickSplitBar(4)" class="text-xs bg-slate-800 hover:bg-slate-700 px-2 py-1 rounded-lg transition" title="等分為 4 份">4等分</button>
+        <div class="h-4 w-px bg-slate-700"></div>
+        <button onclick="deleteSelected()" class="flex items-center gap-1 text-xs text-rose-400 hover:text-rose-300 transition" title="刪除選取物件">
+          <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> 刪除
+        </button>
+      </div>
+    </main>
+
+    <!-- 右側屬性設定面板 -->
+    <aside id="inspector-panel" class="w-72 bg-white border-l border-slate-200 p-4 overflow-y-auto z-20 shrink-0 transition-all">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <h2 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+          <i data-lucide="sliders-horizontal" class="w-4 h-4 text-indigo-600"></i>
+          <span>屬性與數值設定</span>
+        </h2>
+        <span id="inspector-type-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">未選取</span>
+      </div>
+
+      <!-- 未選取任何元件時的提示畫面 -->
+      <div id="inspector-empty" class="py-10 text-center space-y-3">
+        <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
+          <i data-lucide="mouse-pointer-click" class="w-6 h-6"></i>
+        </div>
+        <p class="text-xs font-medium text-slate-500 leading-relaxed">
+          請在畫布上點選任一<span class="text-indigo-600 font-bold">思維棒圖</span>、<span class="text-indigo-600 font-bold">大括號</span>或<span class="text-indigo-600 font-bold">對齊虛線</span>，即可在此調整數值、標籤、等分切割與顏色。
+        </p>
+        <div class="pt-4 border-t border-slate-100 text-left space-y-2">
+          <label class="flex items-center justify-between text-xs font-medium text-slate-700 cursor-pointer">
+            <span>顯示背景參考網格</span>
+            <input type="checkbox" id="chk-show-grid" checked onchange="toggleGridBackground()" class="rounded text-indigo-600 focus:ring-indigo-500 w-4 h-4">
+          </label>
+          <label class="flex items-center justify-between text-xs font-medium text-slate-700 cursor-pointer">
+            <span>全域比例尺 (1單位 = 4px)</span>
+            <input type="number" id="input-unit-scale" value="4" min="1" max="20" onchange="updateUnitScale(this.value)" class="w-16 px-2 py-1 text-right border border-slate-300 rounded-lg text-xs">
+          </label>
+        </div>
+      </div>
+
+      <!-- 棒圖屬性編輯表單 -->
+      <div id="inspector-bar" class="hidden space-y-4 pt-3">
+        <!-- 標籤名稱 -->
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">左側標籤名稱 (項目)</label>
+          <input type="text" id="bar-label-input" placeholder="例如：小明、蘋果、全長" oninput="updateSelectedBar('label', this.value)"
+            class="w-full px-3 py-1.5 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none" />
+        </div>
+
+        <!-- 數值 / 未知數 -->
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">棒內顯示數值</label>
+            <input type="text" id="bar-value-input" placeholder="如: 25 或 ?" oninput="updateSelectedBar('value', this.value)"
+              class="w-full px-3 py-1.5 text-sm font-bold text-indigo-700 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">單位 (選填)</label>
+            <input type="text" id="bar-unit-input" placeholder="顆、元、cm" oninput="updateSelectedBar('unit', this.value)"
+              class="w-full px-3 py-1.5 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none" />
+          </div>
+        </div>
+
+        <!-- 比例鎖定開關 -->
+        <div class="bg-indigo-50/70 p-3 rounded-xl border border-indigo-100 space-y-2">
+          <label class="flex items-center justify-between cursor-pointer">
+            <span class="text-xs font-bold text-indigo-950">依數值自動比例縮放</span>
+            <input type="checkbox" id="bar-proportional-chk" onchange="updateSelectedBar('proportional', this.checked)"
+              class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500" />
+          </label>
+          <p class="text-[11px] text-indigo-700/80 leading-tight">
+            開啟後，輸入數字（如 20 與 40）會自動依比例調整棒圖長度；關閉則可隨意手動拉長縮短。
+          </p>
+        </div>
+
+        <!-- 等分切割功能 -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="text-xs font-bold text-slate-700">等分切割 (分數 / 倍數教學)</label>
+            <span id="bar-segments-badge" class="text-xs font-bold text-indigo-600">1 份 (完整)</span>
+          </div>
+          <div class="grid grid-cols-5 gap-1">
+            <button onclick="updateSelectedBar('segments', 1)" class="seg-btn py-1.5 text-xs font-bold rounded-lg border border-slate-200 hover:bg-indigo-50">1</button>
+            <button onclick="updateSelectedBar('segments', 2)" class="seg-btn py-1.5 text-xs font-bold rounded-lg border border-slate-200 hover:bg-indigo-50">2</button>
+            <button onclick="updateSelectedBar('segments', 3)" class="seg-btn py-1.5 text-xs font-bold rounded-lg border border-slate-200 hover:bg-indigo-50">3</button>
+            <button onclick="updateSelectedBar('segments', 4)" class="seg-btn py-1.5 text-xs font-bold rounded-lg border border-slate-200 hover:bg-indigo-50">4</button>
+            <button onclick="updateSelectedBar('segments', 5)" class="seg-btn py-1.5 text-xs font-bold rounded-lg border border-slate-200 hover:bg-indigo-50">5</button>
+          </div>
+          <div class="mt-2 flex items-center gap-2">
+            <span class="text-xs text-slate-500">自訂等分：</span>
+            <input type="number" id="bar-segments-input" min="1" max="12" value="1" onchange="updateSelectedBar('segments', parseInt(this.value) || 1)"
+              class="w-20 px-2 py-1 text-xs border border-slate-300 rounded-lg" />
+            <label class="flex items-center gap-1 text-xs text-slate-600 cursor-pointer ml-auto">
+              <input type="checkbox" id="bar-show-seg-val" onchange="updateSelectedBar('showSegmentValues', this.checked)" class="rounded text-indigo-600">
+              <span>每格顯示數值</span>
+            </label>
+          </div>
+          <!-- 著色突出特定格數（用於分數教學如 2/5） -->
+          <div id="highlight-segments-box" class="mt-2 hidden">
+            <label class="block text-xs font-medium text-slate-600 mb-1">著色標示格數 (例如 2/5 塗滿 2 格)</label>
+            <input type="range" id="bar-highlighted-range" min="0" max="5" value="0" oninput="updateSelectedBar('highlightedSegments', parseInt(this.value))"
+              class="w-full accent-indigo-600" />
+          </div>
+        </div>
+
+        <!-- 顏色與樣式 -->
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">棒圖顏色與樣式</label>
+          <div class="flex items-center gap-2 mb-2">
+            <button onclick="updateSelectedBar('color', 'blue')" class="w-6 h-6 rounded-full bg-blue-500 border-2 border-white shadow ring-1 ring-slate-300 hover:scale-110 transition"></button>
+            <button onclick="updateSelectedBar('color', 'emerald')" class="w-6 h-6 rounded-full bg-emerald-500 border-2 border-white shadow ring-1 ring-slate-300 hover:scale-110 transition"></button>
+            <button onclick="updateSelectedBar('color', 'orange')" class="w-6 h-6 rounded-full bg-orange-500 border-2 border-white shadow ring-1 ring-slate-300 hover:scale-110 transition"></button>
+            <button onclick="updateSelectedBar('color', 'purple')" class="w-6 h-6 rounded-full bg-purple-500 border-2 border-white shadow ring-1 ring-slate-300 hover:scale-110 transition"></button>
+            <button onclick="updateSelectedBar('color', 'rose')" class="w-6 h-6 rounded-full bg-rose-500 border-2 border-white shadow ring-1 ring-slate-300 hover:scale-110 transition"></button>
+            <button onclick="updateSelectedBar('color', 'amber')" class="w-6 h-6 rounded-full bg-amber-400 border-2 border-white shadow ring-1 ring-slate-300 hover:scale-110 transition"></button>
+            <button onclick="updateSelectedBar('color', 'slate')" class="w-6 h-6 rounded-full bg-slate-400 border-2 border-white shadow ring-1 ring-slate-300 hover:scale-110 transition"></button>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="updateSelectedBar('style', 'solid')" id="btn-style-solid" class="py-1.5 text-xs font-bold rounded-xl border border-slate-300 bg-white hover:bg-slate-50">實線棒</button>
+            <button onclick="updateSelectedBar('style', 'dashed')" id="btn-style-dashed" class="py-1.5 text-xs font-bold rounded-xl border border-dashed border-slate-400 bg-slate-50 hover:bg-slate-100">虛線比較棒</button>
+          </div>
+        </div>
+
+        <!-- 快捷操作按鈕 -->
+        <div class="pt-3 border-t border-slate-100 grid grid-cols-2 gap-2">
+          <button onclick="duplicateSelected()" class="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-indigo-50 text-indigo-700 hover:bg-indigo-100 text-xs font-bold transition">
+            <i data-lucide="copy" class="w-3.5 h-3.5"></i> 複製棒圖
+          </button>
+          <button onclick="deleteSelected()" class="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-rose-50 text-rose-600 hover:bg-rose-100 text-xs font-bold transition">
+            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> 刪除此棒
+          </button>
+        </div>
+      </div>
+
+      <!-- 大括號屬性編輯表單 -->
+      <div id="inspector-bracket" class="hidden space-y-4 pt-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">大括號標示文字 (總數 / 相差)</label>
+          <input type="text" id="bracket-text-input" placeholder="例如：共 48 顆、?、多 8 顆" oninput="updateSelectedBracket('text', this.value)"
+            class="w-full px-3 py-1.5 text-sm font-bold text-indigo-700 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">括號方向</label>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="updateSelectedBracket('direction', 'bottom')" id="btn-bracket-bottom" class="py-1.5 text-xs font-bold rounded-xl border border-slate-300 bg-white hover:bg-slate-50">下方括號 ︸</button>
+            <button onclick="updateSelectedBracket('direction', 'top')" id="btn-bracket-top" class="py-1.5 text-xs font-bold rounded-xl border border-slate-300 bg-white hover:bg-slate-50">上方括號 ︷</button>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">括號跨度寬度 (px)</label>
+          <input type="number" id="bracket-width-input" min="40" max="1200" step="10" oninput="updateSelectedBracket('width', parseInt(this.value) || 120)"
+            class="w-full px-3 py-1.5 text-sm border border-slate-300 rounded-xl" />
+        </div>
+        <div class="pt-3 border-t border-slate-100">
+          <button onclick="deleteSelected()" class="w-full flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-rose-50 text-rose-600 hover:bg-rose-100 text-xs font-bold transition">
+            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> 刪除大括號
+          </button>
+        </div>
+      </div>
+
+      <!-- 對齊虛線屬性編輯表單 -->
+      <div id="inspector-guideline" class="hidden space-y-4 pt-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">垂直對齊線高度 (px)</label>
+          <input type="number" id="guideline-height-input" min="40" max="900" step="10" oninput="updateSelectedGuideline('height', parseInt(this.value) || 160)"
+            class="w-full px-3 py-1.5 text-sm border border-slate-300 rounded-xl" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">虛線顏色</label>
+          <div class="flex items-center gap-2">
+            <button onclick="updateSelectedGuideline('color', '#ef4444')" class="w-6 h-6 rounded-full bg-red-500 border-2 border-white shadow"></button>
+            <button onclick="updateSelectedGuideline('color', '#4f46e5')" class="w-6 h-6 rounded-full bg-indigo-600 border-2 border-white shadow"></button>
+            <button onclick="updateSelectedGuideline('color', '#475569')" class="w-6 h-6 rounded-full bg-slate-600 border-2 border-white shadow"></button>
+          </div>
+        </div>
+        <div class="pt-3 border-t border-slate-100">
+          <button onclick="deleteSelected()" class="w-full flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-rose-50 text-rose-600 hover:bg-rose-100 text-xs font-bold transition">
+            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> 刪除輔助虛線
+          </button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- 自訂確認與提示對話框（取代 alert/confirm） -->
+  <div id="modal-overlay" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-5 space-y-4 border border-slate-200 animate-in fade-in zoom-in-95 duration-150">
+      <div class="flex items-center gap-3">
+        <div id="modal-icon-bg" class="p-2.5 rounded-xl bg-rose-100 text-rose-600">
+          <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+        </div>
+        <h3 id="modal-title" class="text-base font-bold text-slate-800">確認清空畫布？</h3>
+      </div>
+      <p id="modal-desc" class="text-xs text-slate-600 leading-relaxed">
+        此操作將會清除畫布上所有的思維棒圖、大括號、輔助線與手寫筆跡，確定要繼續嗎？
+      </p>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button onclick="closeModal()" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition">取消</button>
+        <button id="modal-confirm-btn" class="px-4 py-2 rounded-xl text-xs font-bold bg-rose-600 text-white hover:bg-rose-700 transition shadow-sm">確定執行</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 輕量提示吐司訊息 (Toast) -->
+  <div id="toast-msg" class="fixed bottom-5 right-5 bg-slate-800 text-white text-xs font-medium px-4 py-2.5 rounded-xl shadow-lg opacity-0 pointer-events-none transition-opacity duration-200 z-50">
+    提示訊息
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. 狀態管理與核心資料結構
+    // =========================================================================
+    const COLOR_THEMES = {
+      blue:    { bg: 'bg-blue-500',    light: 'bg-blue-100',    border: 'border-blue-600',    text: 'text-white',     lightText: 'text-blue-900',    hex: '#3b82f6', lightHex: '#dbeafe', borderHex: '#2563eb' },
+      emerald: { bg: 'bg-emerald-500', light: 'bg-emerald-100', border: 'border-emerald-600', text: 'text-white',     lightText: 'text-emerald-900', hex: '#10b981', lightHex: '#d1fae5', borderHex: '#059669' },
+      orange:  { bg: 'bg-orange-500',  light: 'bg-orange-100',  border: 'border-orange-600',  text: 'text-white',     lightText: 'text-orange-900',  hex: '#f97316', lightHex: '#ffedd5', borderHex: '#ea580c' },
+      purple:  { bg: 'bg-purple-500',  light: 'bg-purple-100',  border: 'border-purple-600',  text: 'text-white',     lightText: 'text-purple-900',  hex: '#a855f7', lightHex: '#f3e8ff', borderHex: '#9333ea' },
+      rose:    { bg: 'bg-rose-500',    light: 'bg-rose-100',    border: 'border-rose-600',    text: 'text-white',     lightText: 'text-rose-900',    hex: '#f43f5e', lightHex: '#ffe4e6', borderHex: '#e11d48' },
+      amber:   { bg: 'bg-amber-400',   light: 'bg-amber-100',   border: 'border-amber-500',   text: 'text-slate-900', lightText: 'text-amber-900',   hex: '#fbbf24', lightHex: '#fef3c7', borderHex: '#f59e0b' },
+      slate:   { bg: 'bg-slate-200',   light: 'bg-slate-100',   border: 'border-slate-500',   text: 'text-slate-800', lightText: 'text-slate-800',   hex: '#e2e8f0', lightHex: '#f1f5f9', borderHex: '#64748b' }
+    };
+
+    let appState = {
+      bars: [],          // 思維棒圖陣列
+      brackets: [],      // 大括號陣列
+      guidelines: [],    // 垂直對齊虛線陣列
+      selectedId: null,  // 目前選取的物件 ID
+      selectedType: null,// 'bar' | 'bracket' | 'guideline'
+      snapToGrid: true,  // 是否開啟 20px 網格對齊
+      gridSize: 20,
+      unitScale: 4,      // 1 數值單位 = 4px (當開啟比例鎖定時)
+      maskAll: false,    // 全域隱藏答案 (?) 模式
+      revealedIds: [],   // 遮罩模式下單獨點擊揭曉的 ID 列表
+      interactionMode: 'select', // 'select' | 'draw'
+      penColor: '#ef4444'
+    };
+
+    // 復原與重做歷史堆疊
+    let historyStack = [];
+    let redoStack = [];
+
+    // 預設題型庫資料
+    const PRESETS = {
+      free: {
+        problem: '自由創作模式：點擊左側工具新增思維棒圖、大括號或對齊虛線，拖曳棒圖邊緣可自由調整長度。',
+        bars: [
+          { id: 'b1', x: 180, y: 120, width: 240, height: 52, label: '甲數', value: '60', unit: '', color: 'blue', style: 'solid', proportional: false, segments: 1, showSegmentValues: false, highlightedSegments: 0 },
+          { id: 'b2', x: 180, y: 200, width: 160, height: 52, label: '乙數', value: '40', unit: '', color: 'emerald', style: 'solid', proportional: false, segments: 1, showSegmentValues: false, highlightedSegments: 0 }
+        ],
+        brackets: [
+          { id: 'br1', x: 180, y: 265, width: 240, direction: 'bottom', text: '比較兩數的關係' }
+        ],
+        guidelines: [
+          { id: 'g1', x: 340, y: 105, height: 165, color: '#ef4444' }
+        ]
+      },
+      sumDiff: {
+        problem: '【和差問題】小明和小紅共有 48 顆糖，小明比小紅多 8 顆，請問兩人各有幾顆糖？',
+        bars: [
+          { id: 'sd1', x: 180, y: 110, width: 220, height: 52, label: '小紅', value: '20', unit: '顆', color: 'emerald', style: 'solid', proportional: false, segments: 1, showSegmentValues: false, highlightedSegments: 0 },
+          { id: 'sd2', x: 180, y: 190, width: 220, height: 52, label: '小明', value: '20', unit: '顆', color: 'blue', style: 'solid', proportional: false, segments: 1, showSegmentValues: false, highlightedSegments: 0 },
+          { id: 'sd3', x: 400, y: 190, width: 80, height: 52, label: '', value: '8', unit: '顆', color: 'orange', style: 'dashed', proportional: false, segments: 1, showSegmentValues: false, highlightedSegments: 0 }
+        ],
+        brackets: [
+          { id: 'sd_br1', x: 500, y: 110, width: 132, direction: 'right_vertical_sim', text: '' },
+          { id: 'sd_br2', x: 180, y: 255, width: 300, direction: 'bottom', text: '兩人共有 48 顆糖' },
+          { id: 'sd_br3', x: 400, y: 70, width: 80, direction: 'top', text: '多 8 顆' }
+        ].filter(b => b.direction !== 'right_vertical_sim'),
+        guidelines: [
+          { id: 'sd_g1', x: 400, y: 95, height: 165, color: '#ef4444' }
+        ]
+      },
+      multiples: {
+        problem: '【倍數問題】體育室裡籃球的數量是足球的 3 倍，兩種球共有 36 個，籃球和足球各有多少個？',
+        bars: [
+          { id: 'm1', x: 180, y: 110, width: 100, height: 52, label: '足球 (1倍)', value: '9', unit: '個', color: 'emerald', style: 'solid', proportional: false, segments: 1, showSegmentValues: false, highlightedSegments: 0 },
+          { id: 'm2', x: 180, y: 190, width: 300, height: 52, label: '籃球 (3倍)', value: '27', unit: '個', color: 'blue', style: 'solid', proportional: false, segments: 3, showSegmentValues: true, highlightedSegments: 0 }
+        ],
+        brackets: [
+          { id: 'm_br1', x: 180, y: 255, width: 300, direction: 'bottom', text: '共 4 份 = 36 個' }
+        ],
+        guidelines: [
+          { id: 'm_g1', x: 280, y: 95, height: 165, color: '#4f46e5' }
+        ]
+      },
+      fractions: {
+        problem: '【分數與部分】一條彩帶全長 60 公分，做勞作用去了 2/5，請問還剩下多少公分？',
+        bars: [
+          { id: 'f1', x: 180, y: 130, width: 350, height: 56, label: '彩帶全長', value: '60', unit: '公分', color: 'purple', style: 'solid', proportional: false, segments: 5, showSegmentValues: true, highlightedSegments: 2 }
+        ],
+        brackets: [
+          { id: 'f_br1', x: 180, y: 85, width: 140, direction: 'top', text: '用去 2/5 (24公分)' },
+          { id: 'f_br2', x: 320, y: 200, width: 210, direction: 'bottom', text: '剩下 3/5 (? 公分)' }
+        ],
+        guidelines: [
+          { id: 'f_g1', x: 320, y: 110, height: 95, color: '#ef4444' }
+        ]
+      },
+      comparison: {
+        problem: '【比較問題】水果店裡蘋果有 35 個，梨子比蘋果少 12 個，請問梨子有多少個？',
+        bars: [
+          { id: 'c1', x: 180, y: 110, width: 280, height: 52, label: '蘋果', value: '35', unit: '個', color: 'rose', style: 'solid', proportional: false, segments: 1, showSegmentValues: false, highlightedSegments: 0 },
+          { id: 'c2', x: 180, y: 190, width: 184, height: 52, label: '梨子', value: '23', unit: '個', color: 'amber', style: 'solid', proportional: false, segments: 1, showSegmentValues: false, highlightedSegments: 0 },
+          { id: 'c3', x: 364, y: 190, width: 96, height: 52, label: '', value: '12', unit: '個', color: 'slate', style: 'dashed', proportional: false, segments: 1, showSegmentValues: false, highlightedSegments: 0 }
+        ],
+        brackets: [
+          { id: 'c_br1', x: 180, y: 70, width: 280, direction: 'top', text: '蘋果 35 個' },
+          { id: 'c_br2', x: 364, y: 255, width: 96, direction: 'bottom', text: '少 12 個' }
+        ],
+        guidelines: [
+          { id: 'c_g1', x: 364, y: 95, height: 165, color: '#475569' }
+        ]
+      }
+    };
+
+    // =========================================================================
+    // 2. 初始化與渲染引擎
+    // =========================================================================
+    window.onload = function () {
+      lucide.createIcons();
+      initDrawingCanvas();
+      loadPreset('free', false);
+      setupKeyboardShortcuts();
+    };
+
+    // 儲存歷史紀錄快照
+    function saveHistory() {
+      const snapshot = JSON.stringify({
+        bars: appState.bars,
+        brackets: appState.brackets,
+        guidelines: appState.guidelines
+      });
+      if (historyStack.length === 0 || historyStack[historyStack.length - 1] !== snapshot) {
+        historyStack.push(snapshot);
+        if (historyStack.length > 40) historyStack.shift();
+        redoStack = [];
+      }
+      updateHistoryButtons();
+    }
+
+    function undo() {
+      if (historyStack.length <= 1) return;
+      const current = historyStack.pop();
+      redoStack.push(current);
+      const prev = JSON.parse(historyStack[historyStack.length - 1]);
+      appState.bars = prev.bars;
+      appState.brackets = prev.brackets;
+      appState.guidelines = prev.guidelines;
+      clearSelection();
+      renderAll();
+      updateHistoryButtons();
+      showToast('已復原上一步');
+    }
+
+    function redo() {
+      if (redoStack.length === 0) return;
+      const nextStr = redoStack.pop();
+      historyStack.push(nextStr);
+      const next = JSON.parse(nextStr);
+      appState.bars = next.bars;
+      appState.brackets = next.brackets;
+      appState.guidelines = next.guidelines;
+      clearSelection();
+      renderAll();
+      updateHistoryButtons();
+      showToast('已重做操作');
+    }
+
+    function updateHistoryButtons() {
+      document.getElementById('btn-undo').disabled = historyStack.length <= 1;
+      document.getElementById('btn-redo').disabled = redoStack.length === 0;
+    }
+
+    // 主渲染函式：同步更新 HTML 棒圖節點、SVG 括號與虛線、右側屬性面板
+    function renderAll() {
+      renderBars();
+      renderSvgAnnotations();
+      updateInspectorUI();
+      updateFloatingQuickBar();
+    }
+
+    // 渲染所有思維棒圖
+    function renderBars() {
+      const container = document.getElementById('elements-layer');
+      container.innerHTML = '';
+
+      appState.bars.forEach(bar => {
+        const isSelected = appState.selectedType === 'bar' && appState.selectedId === bar.id;
+        const theme = COLOR_THEMES[bar.color] || COLOR_THEMES.blue;
+        const isMasked = appState.maskAll && !appState.revealedIds.includes(bar.id);
+
+        // 外層容器（包含左側標籤與棒體）
+        const wrapper = document.createElement('div');
+        wrapper.className = `bar-node absolute flex items-center group cursor-grab active:cursor-grabbing ${isSelected ? 'selected z-30' : 'z-20'}`;
+        wrapper.style.left = `${bar.x}px`;
+        wrapper.style.top = `${bar.y}px`;
+        wrapper.style.height = `${bar.height}px`;
+        wrapper.dataset.id = bar.id;
+
+        // 左側項目標籤（定位在棒圖左側外面，不影響棒圖對齊 X 座標）
+        if (bar.label) {
+          const labelEl = document.createElement('div');
+          labelEl.className = 'absolute right-full mr-3 whitespace-nowrap text-sm md:text-base font-bold text-slate-800 bg-white/85 px-2 py-0.5 rounded-lg border border-slate-200/80 shadow-2xs pointer-events-none';
+          labelEl.textContent = bar.label;
+          wrapper.appendChild(labelEl);
+        }
+
+        // 棒體本體
+        const barBody = document.createElement('div');
+        barBody.style.width = `${bar.width}px`;
+        barBody.style.height = `${bar.height}px`;
+
+        const borderClass = bar.style === 'dashed'
+          ? `border-2 border-dashed ${theme.border} ${theme.light} ${theme.lightText}`
+          : `border-2 ${theme.border} ${theme.bg} ${theme.text}`;
+
+        const ringClass = isSelected ? 'ring-4 ring-indigo-500/40 shadow-lg' : 'shadow-sm hover:shadow-md';
+        barBody.className = `relative rounded-xl flex overflow-hidden transition-shadow ${borderClass} ${ringClass}`;
+
+        // 渲染分段（等分切割）
+        const segCount = Math.max(1, bar.segments || 1);
+        const numericVal = parseFloat(bar.value);
+        const canDivide = !isNaN(numericVal) && segCount > 1;
+        const singleSegVal = canDivide ? (Number.isInteger(numericVal / segCount) ? (numericVal / segCount) : (numericVal / segCount).toFixed(1)) : '';
+
+        for (let i = 0; i < segCount; i++) {
+          const segDiv = document.createElement('div');
+          segDiv.className = `flex-1 h-full flex items-center justify-center relative ${i > 0 ? 'border-l-2 border-white/60' : ''}`;
+
+          // 分數著色突出顯示（例如 2/5 塗色前 2 格）
+          if (segCount > 1 && bar.highlightedSegments > 0) {
+            if (i < bar.highlightedSegments) {
+              segDiv.style.backgroundColor = 'rgba(0, 0, 0, 0.22)';
+            } else {
+              segDiv.style.backgroundColor = 'rgba(255, 255, 255, 0.25)';
+            }
+          }
+
+          // 若開啟「每格顯示數值」或等分時
+          if (segCount > 1 && bar.showSegmentValues && singleSegVal !== '') {
+            const segText = document.createElement('span');
+            segText.className = 'text-xs md:text-sm font-black tracking-tight px-1 truncate';
+            segText.textContent = isMasked ? '?' : `${singleSegVal}${bar.unit || ''}`;
+            segDiv.appendChild(segText);
+          }
+
+          barBody.appendChild(segDiv);
+        }
+
+        // 棒中央主數值標籤（當只有 1 份，或未開啟每格顯示數值時顯示在正中央）
+        if (segCount === 1 || !bar.showSegmentValues) {
+          const centerOverlay = document.createElement('div');
+          centerOverlay.className = 'absolute inset-0 flex items-center justify-center pointer-events-none px-2';
+          const valSpan = document.createElement('span');
+
+          if (isMasked && bar.value !== '') {
+            valSpan.className = 'px-2.5 py-0.5 rounded-lg bg-amber-300 text-slate-900 font-black text-base shadow-xs animate-pulse';
+            valSpan.textContent = '?';
+          } else {
+            valSpan.className = 'text-sm md:text-base font-black tracking-wide drop-shadow-2xs truncate';
+            valSpan.textContent = bar.value ? `${bar.value}${bar.unit ? ' ' + bar.unit : ''}` : '';
+          }
+          centerOverlay.appendChild(valSpan);
+          barBody.appendChild(centerOverlay);
+        }
+
+        // 左側縮放拉動手把
+        const leftHandle = document.createElement('div');
+        leftHandle.className = 'resize-handle absolute left-0 top-0 bottom-0 w-3 cursor-ew-resize flex items-center justify-center bg-black/15 hover:bg-indigo-600/80 rounded-l-lg z-10';
+        leftHandle.innerHTML = '<div class="w-0.5 h-4 bg-white rounded-full"></div>';
+        leftHandle.addEventListener('mousedown', (e) => startResizeBar(e, bar.id, 'left'));
+        leftHandle.addEventListener('touchstart', (e) => startResizeBar(e, bar.id, 'left'), { passive: false });
+
+        // 右側縮放拉動手把
+        const rightHandle = document.createElement('div');
+        rightHandle.className = 'resize-handle absolute right-0 top-0 bottom-0 w-3 cursor-ew-resize flex items-center justify-center bg-black/15 hover:bg-indigo-600/80 rounded-r-lg z-10';
+        rightHandle.innerHTML = '<div class="w-0.5 h-4 bg-white rounded-full"></div>';
+        rightHandle.addEventListener('mousedown', (e) => startResizeBar(e, bar.id, 'right'));
+        rightHandle.addEventListener('touchstart', (e) => startResizeBar(e, bar.id, 'right'), { passive: false });
+
+        barBody.appendChild(leftHandle);
+        barBody.appendChild(rightHandle);
+        wrapper.appendChild(barBody);
+
+        // 點擊 / 拖曳 / 雙擊事件
+        wrapper.addEventListener('mousedown', (e) => handleBarMouseDown(e, bar.id));
+        wrapper.addEventListener('touchstart', (e) => handleBarMouseDown(e, bar.id), { passive: false });
+        wrapper.addEventListener('dblclick', (e) => {
+          e.stopPropagation();
+          selectElement('bar', bar.id);
+          const valInput = document.getElementById('bar-value-input');
+          valInput.focus();
+          valInput.select();
+        });
+
+        container.appendChild(wrapper);
+      });
+
+      // 同時在 elements-layer 渲染大括號與對齊虛線的可互動透明熱區（方便點擊與拖曳）
+      renderInteractiveOverlays(container);
+    }
+
+    // 渲染大括號與垂直對齊虛線的 SVG 圖形
+    function renderSvgAnnotations() {
+      const svg = document.getElementById('svg-layer');
+      svg.innerHTML = '';
+
+      // 1. 繪製垂直對齊虛線
+      appState.guidelines.forEach(line => {
+        const isSelected = appState.selectedType === 'guideline' && appState.selectedId === line.id;
+        const svgLine = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+        svgLine.setAttribute('x1', line.x);
+        svgLine.setAttribute('y1', line.y);
+        svgLine.setAttribute('x2', line.x);
+        svgLine.setAttribute('y2', line.y + line.height);
+        svgLine.setAttribute('stroke', line.color || '#ef4444');
+        svgLine.setAttribute('stroke-width', isSelected ? '3.5' : '2.5');
+        svgLine.setAttribute('stroke-dasharray', '7,5');
+        svg.appendChild(svgLine);
+      });
+
+      // 2. 繪製大括號 (SVG 貝茲曲線)
+      appState.brackets.forEach(br => {
+        const isSelected = appState.selectedType === 'bracket' && appState.selectedId === br.id;
+        const x = br.x;
+        const y = br.y;
+        const w = br.width;
+        const mid = x + w / 2;
+        const h = 16; // 括號彎曲深度
+
+        let pathData = '';
+        if (br.direction === 'bottom') {
+          // 朝下的大括號 ︸
+          pathData = `M ${x} ${y} Q ${x} ${y + h * 0.6} ${x + 12} ${y + h * 0.6} L ${mid - 10} ${y + h * 0.6} Q ${mid} ${y + h * 0.6} ${mid} ${y + h} Q ${mid} ${y + h * 0.6} ${mid + 10} ${y + h * 0.6} L ${x + w - 12} ${y + h * 0.6} Q ${x + w} ${y + h * 0.6} ${x + w} ${y}`;
+        } else {
+          // 朝上的大括號 ︷
+          pathData = `M ${x} ${y + h} Q ${x} ${y + h * 0.4} ${x + 12} ${y + h * 0.4} L ${mid - 10} ${y + h * 0.4} Q ${mid} ${y + h * 0.4} ${mid} ${y} Q ${mid} ${y + h * 0.4} ${mid + 10} ${y + h * 0.4} L ${x + w - 12} ${y + h * 0.4} Q ${x + w} ${y + h * 0.4} ${x + w} ${y + h}`;
+        }
+
+        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        path.setAttribute('d', pathData);
+        path.setAttribute('fill', 'none');
+        path.setAttribute('stroke', isSelected ? '#4f46e5' : '#334155');
+        path.setAttribute('stroke-width', isSelected ? '3' : '2.2');
+        path.setAttribute('stroke-linecap', 'round');
+        svg.appendChild(path);
+      });
+    }
+
+    // 渲染大括號文字與互動拉桿（HTML層，支援拖曳移動、雙擊編輯、左右拉寬）
+    function renderInteractiveOverlays(container) {
+      // 大括號互動層
+      appState.brackets.forEach(br => {
+        const isSelected = appState.selectedType === 'bracket' && appState.selectedId === br.id;
+        const brBox = document.createElement('div');
+        brBox.className = `absolute cursor-grab active:cursor-grabbing flex flex-col items-center justify-center ${isSelected ? 'z-30' : 'z-20'}`;
+        brBox.style.left = `${br.x}px`;
+        brBox.style.top = `${br.direction === 'bottom' ? br.y : br.y - 26}px`;
+        brBox.style.width = `${br.width}px`;
+        brBox.style.height = '44px';
+
+        // 文字標籤
+        const textBadge = document.createElement('div');
+        const isMasked = appState.maskAll && !appState.revealedIds.includes(br.id);
+        textBadge.className = `px-2.5 py-0.5 rounded-lg text-xs md:text-sm font-bold whitespace-nowrap transition ${
+          isSelected
+            ? 'bg-indigo-600 text-white shadow-md ring-2 ring-indigo-300'
+            : 'bg-white/95 text-slate-800 border border-slate-300 shadow-2xs hover:border-indigo-400'
+        }`;
+        textBadge.style.marginTop = br.direction === 'bottom' ? '22px' : '-22px';
+        textBadge.textContent = isMasked ? '?' : (br.text || '總數');
+        brBox.appendChild(textBadge);
+
+        // 選取時顯示左右調整寬度控制點
+        if (isSelected) {
+          const leftDot = document.createElement('div');
+          leftDot.className = 'absolute left-0 top-1/2 -translate-y-1/2 -translate-x-1/2 w-3.5 h-3.5 rounded-full bg-indigo-600 border-2 border-white shadow cursor-ew-resize';
+          leftDot.addEventListener('mousedown', (e) => startResizeBracket(e, br.id, 'left'));
+          leftDot.addEventListener('touchstart', (e) => startResizeBracket(e, br.id, 'left'), { passive: false });
+
+          const rightDot = document.createElement('div');
+          rightDot.className = 'absolute right-0 top-1/2 -translate-y-1/2 translate-x-1/2 w-3.5 h-3.5 rounded-full bg-indigo-600 border-2 border-white shadow cursor-ew-resize';
+          rightDot.addEventListener('mousedown', (e) => startResizeBracket(e, br.id, 'right'));
+          rightDot.addEventListener('touchstart', (e) => startResizeBracket(e, br.id, 'right'), { passive: false });
+
+          brBox.appendChild(leftDot);
+          brBox.appendChild(rightDot);
+        }
+
+        brBox.addEventListener('mousedown', (e) => handleBracketMouseDown(e, br.id));
+        brBox.addEventListener('touchstart', (e) => handleBracketMouseDown(e, br.id), { passive: false });
+        brBox.addEventListener('dblclick', (e) => {
+          e.stopPropagation();
+          selectElement('bracket', br.id);
+          const inp = document.getElementById('bracket-text-input');
+          inp.focus();
+          inp.select();
+        });
+
+        container.appendChild(brBox);
+      });
+
+      // 垂直對齊虛線互動層
+      appState.guidelines.forEach(line => {
+        const isSelected = appState.selectedType === 'guideline' && appState.selectedId === line.id;
+        const lineHitArea = document.createElement('div');
+        lineHitArea.className = `absolute cursor-ew-resize flex justify-center ${isSelected ? 'z-30' : 'z-20'}`;
+        lineHitArea.style.left = `${line.x - 10}px`;
+        lineHitArea.style.top = `${line.y}px`;
+        lineHitArea.style.width = '20px';
+        lineHitArea.style.height = `${line.height}px`;
+
+        if (isSelected) {
+          const topKnob = document.createElement('div');
+          topKnob.className = 'w-3.5 h-3.5 rounded-full bg-rose-500 border-2 border-white shadow -mt-1.5';
+          lineHitArea.appendChild(topKnob);
+        }
+
+        lineHitArea.addEventListener('mousedown', (e) => handleGuidelineMouseDown(e, line.id));
+        lineHitArea.addEventListener('touchstart', (e) => handleGuidelineMouseDown(e, line.id), { passive: false });
+        container.appendChild(lineHitArea);
+      });
+    }
+
+    // =========================================================================
+    // 3. 拖曳移動與調整尺寸互動邏輯 (支援滑鼠與觸控螢幕)
+    // =========================================================================
+    function getClientCoords(e) {
+      if (e.touches && e.touches.length > 0) {
+        return { x: e.touches[0].clientX, y: e.touches[0].clientY };
+      }
+      return { x: e.clientX, y: e.clientY };
+    }
+
+    function snapValue(val) {
+      if (!appState.snapToGrid) return Math.round(val);
+      return Math.round(val / appState.gridSize) * appState.gridSize;
+    }
+
+    // 拖曳棒圖位置
+    function handleBarMouseDown(e, barId) {
+      if (appState.interactionMode === 'draw') return;
+      e.stopPropagation();
+
+      // 若處於全域遮罩模式，點擊棒圖可單獨揭曉或隱藏答案
+      if (appState.maskAll) {
+        if (!appState.revealedIds.includes(barId)) {
+          appState.revealedIds.push(barId);
+        } else {
+          appState.revealedIds = appState.revealedIds.filter(id => id !== barId);
+        }
+      }
+
+      selectElement('bar', barId);
+      const bar = appState.bars.find(b => b.id === barId);
+      if (!bar) return;
+
+      const startCoords = getClientCoords(e);
+      const origX = bar.x;
+      const origY = bar.y;
+      let moved = false;
+
+      function onMove(moveEvent) {
+        if (moveEvent.cancelable) moveEvent.preventDefault();
+        const curr = getClientCoords(moveEvent);
+        const dx = curr.x - startCoords.x;
+        const dy = curr.y - startCoords.y;
+        if (Math.abs(dx) > 2 || Math.abs(dy) > 2) moved = true;
+
+        bar.x = Math.max(0, snapValue(origX + dx));
+        bar.y = Math.max(0, snapValue(origY + dy));
+        renderAll();
+      }
+
+      function onUp() {
+        window.removeEventListener('mousemove', onMove);
+        window.removeEventListener('mouseup', onUp);
+        window.removeEventListener('touchmove', onMove);
+        window.removeEventListener('touchend', onUp);
+        if (moved) saveHistory();
+      }
+
+      window.addEventListener('mousemove', onMove);
+      window.addEventListener('mouseup', onUp);
+      window.addEventListener('touchmove', onMove, { passive: false });
+      window.addEventListener('touchend', onUp);
+    }
+
+    // 拉動棒圖左右邊緣調整寬度
+    function startResizeBar(e, barId, side) {
+      if (appState.interactionMode === 'draw') return;
+      e.stopPropagation();
+      if (e.cancelable) e.preventDefault();
+
+      selectElement('bar', barId);
+      const bar = appState.bars.find(b => b.id === barId);
+      if (!bar) return;
+
+      const startCoords = getClientCoords(e);
+      const origX = bar.x;
+      const origWidth = bar.width;
+      let resized = false;
+
+      function onMove(moveEvent) {
+        if (moveEvent.cancelable) moveEvent.preventDefault();
+        const curr = getClientCoords(moveEvent);
+        const dx = curr.x - startCoords.x;
+        if (Math.abs(dx) > 2) resized = true;
+
+        if (side === 'right') {
+          bar.width = Math.max(40, snapValue(origWidth + dx));
+        } else {
+          const newX = Math.max(0, snapValue(origX + dx));
+          const deltaX = newX - origX;
+          if (origWidth - deltaX >= 40) {
+            bar.x = newX;
+            bar.width = origWidth - deltaX;
+          }
+        }
+        // 手動拉動寬度時自動解除比例鎖定，方便自由調整
+        bar.proportional = false;
+        renderAll();
+      }
+
+      function onUp() {
+        window.removeEventListener('mousemove', onMove);
+        window.removeEventListener('mouseup', onUp);
+        window.removeEventListener('touchmove', onMove);
+        window.removeEventListener('touchend', onUp);
+        if (resized) saveHistory();
+      }
+
+      window.addEventListener('mousemove', onMove);
+      window.addEventListener('mouseup', onUp);
+      window.addEventListener('touchmove', onMove, { passive: false });
+      window.addEventListener('touchend', onUp);
+    }
+
+    // 拖曳大括號位置
+    function handleBracketMouseDown(e, bracketId) {
+      if (appState.interactionMode === 'draw') return;
+      e.stopPropagation();
+
+      if (appState.maskAll && !appState.revealedIds.includes(bracketId)) {
+        appState.revealedIds.push(bracketId);
+      }
+
+      selectElement('bracket', bracketId);
+      const br = appState.brackets.find(b => b.id === bracketId);
+      if (!br) return;
+
+      const startCoords = getClientCoords(e);
+      const origX = br.x;
+      const origY = br.y;
+      let moved = false;
+
+      function onMove(moveEvent) {
+        if (moveEvent.cancelable) moveEvent.preventDefault();
+        const curr = getClientCoords(moveEvent);
+        const dx = curr.x - startCoords.x;
+        const dy = curr.y - startCoords.y;
+        if (Math.abs(dx) > 2 || Math.abs(dy) > 2) moved = true;
+
+        br.x = Math.max(0, snapValue(origX + dx));
+        br.y = Math.max(0, snapValue(origY + dy));
+        renderAll();
+      }
+
+      function onUp() {
+        window.removeEventListener('mousemove', onMove);
+        window.removeEventListener('mouseup', onUp);
+        window.removeEventListener('touchmove', onMove);
+        window.removeEventListener('touchend', onUp);
+        if (moved) saveHistory();
+      }
+
+      window.addEventListener('mousemove', onMove);
+      window.addEventListener('mouseup', onUp);
+      window.addEventListener('touchmove', onMove, { passive: false });
+      window.addEventListener('touchend', onUp);
+    }
+
+    // 拉動大括號左右兩端調整寬度
+    function startResizeBracket(e, bracketId, side) {
+      e.stopPropagation();
+      if (e.cancelable) e.preventDefault();
+
+      const br = appState.brackets.find(b => b.id === bracketId);
+      if (!br) return;
+
+      const startCoords = getClientCoords(e);
+      const origX = br.x;
+      const origW = br.width;
+
+      function onMove(moveEvent) {
+        if (moveEvent.cancelable) moveEvent.preventDefault();
+        const curr = getClientCoords(moveEvent);
+        const dx = curr.x - startCoords.x;
+        if (side === 'right') {
+          br.width = Math.max(40, snapValue(origW + dx));
+        } else {
+          const newX = Math.max(0, snapValue(origX + dx));
+          const delta = newX - origX;
+          if (origW - delta >= 40) {
+            br.x = newX;
+            br.width = origW - delta;
+          }
+        }
+        renderAll();
+      }
+
+      function onUp() {
+        window.removeEventListener('mousemove', onMove);
+        window.removeEventListener('mouseup', onUp);
+        window.removeEventListener('touchmove', onMove);
+        window.removeEventListener('touchend', onUp);
+        saveHistory();
+      }
+
+      window.addEventListener('mousemove', onMove);
+      window.addEventListener('mouseup', onUp);
+      window.addEventListener('touchmove', onMove, { passive: false });
+      window.addEventListener('touchend', onUp);
+    }
+
+    // 拖曳垂直對齊虛線
+    function handleGuidelineMouseDown(e, lineId) {
+      if (appState.interactionMode === 'draw') return;
+      e.stopPropagation();
+      selectElement('guideline', lineId);
+      const line = appState.guidelines.find(l => l.id === lineId);
+      if (!line) return;
+
+      const startCoords = getClientCoords(e);
+      const origX = line.x;
+      const origY = line.y;
+
+      function onMove(moveEvent) {
+        if (moveEvent.cancelable) moveEvent.preventDefault();
+        const curr = getClientCoords(moveEvent);
+        line.x = Math.max(0, snapValue(origX + (curr.x - startCoords.x)));
+        line.y = Math.max(0, snapValue(origY + (curr.y - startCoords.y)));
+        renderAll();
+      }
+
+      function onUp() {
+        window.removeEventListener('mousemove', onMove);
+        window.removeEventListener('mouseup', onUp);
+        window.removeEventListener('touchmove', onMove);
+        window.removeEventListener('touchend', onUp);
+        saveHistory();
+      }
+
+      window.addEventListener('mousemove', onMove);
+      window.addEventListener('mouseup', onUp);
+      window.addEventListener('touchmove', onMove, { passive: false });
+      window.addEventListener('touchend', onUp);
+    }
+
+    // 點擊空白畫布取消選取
+    document.getElementById('workspace').addEventListener('mousedown', (e) => {
+      if (e.target.id === 'workspace' || e.target.id === 'elements-layer') {
+        clearSelection();
+      }
+    });
+
+    // =========================================================================
+    // 4. 新增、編輯、複製與刪除元件功能
+    // =========================================================================
+    function generateId(prefix) {
+      return `${prefix}_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
+    }
+
+    function addBar(color = 'blue', style = 'solid') {
+      setInteractionMode('select');
+      const offset = (appState.bars.length % 6) * 30;
+      const newBar = {
+        id: generateId('bar'),
+        x: 180 + offset,
+        y: 120 + offset,
+        width: 200,
+        height: 52,
+        label: `項目 ${appState.bars.length + 1}`,
+        value: '20',
+        unit: '',
+        color: color,
+        style: style,
+        proportional: false,
+        segments: 1,
+        showSegmentValues: false,
+        highlightedSegments: 0
+      };
+      appState.bars.push(newBar);
+      selectElement('bar', newBar.id);
+      saveHistory();
+      renderAll();
+    }
+
+    function addBracket(direction = 'bottom') {
+      setInteractionMode('select');
+      const newBracket = {
+        id: generateId('br'),
+        x: 180,
+        y: direction === 'bottom' ? 260 : 80,
+        width: 240,
+        direction: direction,
+        text: direction === 'bottom' ? '總數 ?' : '相差 ?'
+      };
+      appState.brackets.push(newBracket);
+      selectElement('bracket', newBracket.id);
+      saveHistory();
+      renderAll();
+    }
+
+    function addGuideLine() {
+      setInteractionMode('select');
+      const newLine = {
+        id: generateId('gl'),
+        x: 340,
+        y: 100,
+        height: 180,
+        color: '#ef4444'
+      };
+      appState.guidelines.push(newLine);
+      selectElement('guideline', newLine.id);
+      saveHistory();
+      renderAll();
+    }
+
+    function selectElement(type, id) {
+      appState.selectedType = type;
+      appState.selectedId = id;
+      renderAll();
+    }
+
+    function clearSelection() {
+      appState.selectedType = null;
+      appState.selectedId = null;
+      renderAll();
+    }
+
+    // 更新右側屬性面板 UI
+    function updateInspectorUI() {
+      const emptyPanel = document.getElementById('inspector-empty');
+      const barPanel = document.getElementById('inspector-bar');
+      const bracketPanel = document.getElementById('inspector-bracket');
+      const guidelinePanel = document.getElementById('inspector-guideline');
+      const badge = document.getElementById('inspector-type-badge');
+
+      emptyPanel.classList.add('hidden');
+      barPanel.classList.add('hidden');
+      bracketPanel.classList.add('hidden');
+      guidelinePanel.classList.add('hidden');
+
+      if (!appState.selectedId) {
+        badge.textContent = '未選取';
+        badge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600';
+        emptyPanel.classList.remove('hidden');
+        return;
+      }
+
+      if (appState.selectedType === 'bar') {
+        const bar = appState.bars.find(b => b.id === appState.selectedId);
+        if (!bar) return;
+        badge.textContent = '思維棒圖';
+        badge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700';
+        barPanel.classList.remove('hidden');
+
+        document.getElementById('bar-label-input').value = bar.label || '';
+        document.getElementById('bar-value-input').value = bar.value || '';
+        document.getElementById('bar-unit-input').value = bar.unit || '';
+        document.getElementById('bar-proportional-chk').checked = !!bar.proportional;
+        document.getElementById('bar-segments-input').value = bar.segments || 1;
+        document.getElementById('bar-segments-badge').textContent = bar.segments > 1 ? `已切為 ${bar.segments} 等分` : '1 份 (完整)';
+        document.getElementById('bar-show-seg-val').checked = !!bar.showSegmentValues;
+
+        // 分數著色控制條
+        const hlBox = document.getElementById('highlight-segments-box');
+        const hlRange = document.getElementById('bar-highlighted-range');
+        if (bar.segments > 1) {
+          hlBox.classList.remove('hidden');
+          hlRange.max = bar.segments;
+          hlRange.value = bar.highlightedSegments || 0;
+        } else {
+          hlBox.classList.add('hidden');
+        }
+      } else if (appState.selectedType === 'bracket') {
+        const br = appState.brackets.find(b => b.id === appState.selectedId);
+        if (!br) return;
+        badge.textContent = '總括大括號';
+        badge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-teal-100 text-teal-700';
+        bracketPanel.classList.remove('hidden');
+
+        document.getElementById('bracket-text-input').value = br.text || '';
+        document.getElementById('bracket-width-input').value = br.width;
+      } else if (appState.selectedType === 'guideline') {
+        const line = appState.guidelines.find(l => l.id === appState.selectedId);
+        if (!line) return;
+        badge.textContent = '對齊輔助虛線';
+        badge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700';
+        guidelinePanel.classList.remove('hidden');
+
+        document.getElementById('guideline-height-input').value = line.height;
+      }
+    }
+
+    // 底部浮動快捷列顯示控制
+    function updateFloatingQuickBar() {
+      const quickBar = document.getElementById('floating-quick-bar');
+      if (appState.selectedType === 'bar' && appState.selectedId) {
+        const bar = appState.bars.find(b => b.id === appState.selectedId);
+        if (bar) {
+          document.getElementById('quick-bar-title').textContent = bar.label || '已選取棒圖';
+          quickBar.classList.remove('hidden');
+          quickBar.classList.add('flex');
+          return;
+        }
+      }
+      quickBar.classList.add('hidden');
+      quickBar.classList.remove('flex');
+    }
+
+    // 更新棒圖屬性
+    function updateSelectedBar(key, val) {
+      if (appState.selectedType !== 'bar') return;
+      const bar = appState.bars.find(b => b.id === appState.selectedId);
+      if (!bar) return;
+
+      bar[key] = val;
+
+      // 若開啟「依數值自動比例縮放」，根據數值重新計算寬度
+      if ((key === 'value' || key === 'proportional') && bar.proportional) {
+        const num = parseFloat(bar.value);
+        if (!isNaN(num) && num > 0) {
+          bar.width = Math.max(40, Math.min(900, Math.round(num * appState.unitScale)));
+        }
+      }
+
+      if (key === 'segments') {
+        bar.segments = Math.max(1, Math.min(12, val));
+        if (bar.highlightedSegments > bar.segments) {
+          bar.highlightedSegments = bar.segments;
+        }
+        if (bar.segments > 1) {
+          bar.showSegmentValues = true;
+        }
+      }
+
+      saveHistory();
+      renderAll();
+    }
+
+    function quickSplitBar(segments) {
+      updateSelectedBar('segments', segments);
+      showToast(`已將棒圖切分為 ${segments} 等分`);
+    }
+
+    function updateSelectedBracket(key, val) {
+      if (appState.selectedType !== 'bracket') return;
+      const br = appState.brackets.find(b => b.id === appState.selectedId);
+      if (!br) return;
+      br[key] = val;
+      saveHistory();
+      renderAll();
+    }
+
+    function updateSelectedGuideline(key, val) {
+      if (appState.selectedType !== 'guideline') return;
+      const line = appState.guidelines.find(l => l.id === appState.selectedId);
+      if (!line) return;
+      line[key] = val;
+      saveHistory();
+      renderAll();
+    }
+
+    // 複製選取的棒圖（倍數教學神器）
+    function duplicateSelected() {
+      if (appState.selectedType !== 'bar') return;
+      const orig = appState.bars.find(b => b.id === appState.selectedId);
+      if (!orig) return;
+
+      const clone = JSON.parse(JSON.stringify(orig));
+      clone.id = generateId('bar');
+      clone.x = orig.x + 20;
+      clone.y = orig.y + 70;
+      appState.bars.push(clone);
+      selectElement('bar', clone.id);
+      saveHistory();
+      renderAll();
+      showToast('已複製相同長度的思維棒圖');
+    }
+
+    // 刪除選取物件
+    function deleteSelected() {
+      if (!appState.selectedId) return;
+      if (appState.selectedType === 'bar') {
+        appState.bars = appState.bars.filter(b => b.id !== appState.selectedId);
+      } else if (appState.selectedType === 'bracket') {
+        appState.brackets = appState.brackets.filter(b => b.id !== appState.selectedId);
+      } else if (appState.selectedType === 'guideline') {
+        appState.guidelines = appState.guidelines.filter(l => l.id !== appState.selectedId);
+      }
+      clearSelection();
+      saveHistory();
+      renderAll();
+    }
+
+    // =========================================================================
+    // 5. 題型範例庫與課堂教學輔助工具
+    // =========================================================================
+    function loadPreset(presetKey, notify = true) {
+      const data = PRESETS[presetKey];
+      if (!data) return;
+
+      // 更新題型按鈕高亮狀態
+      document.querySelectorAll('.preset-btn').forEach(btn => {
+        btn.className = 'preset-btn px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-white/70 transition whitespace-nowrap';
+      });
+      const activeBtn = document.getElementById(`preset-${presetKey}`);
+      if (activeBtn) {
+        activeBtn.className = 'preset-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition whitespace-nowrap bg-white text-indigo-700 shadow-sm';
+      }
+
+      document.getElementById('problem-text-input').value = data.problem;
+      appState.bars = JSON.parse(JSON.stringify(data.bars));
+      appState.brackets = JSON.parse(JSON.stringify(data.brackets));
+      appState.guidelines = JSON.parse(JSON.stringify(data.guidelines));
+      appState.revealedIds = [];
+      clearSelection();
+      clearDrawings();
+      saveHistory();
+      renderAll();
+
+      if (notify) {
+        showToast('已載入預設題型範例');
+      }
+    }
+
+    // 隱藏 / 揭示所有數值 (?)
+    function toggleMaskAll() {
+      appState.maskAll = !appState.maskAll;
+      appState.revealedIds = [];
+
+      const btn = document.getElementById('btn-toggle-mask');
+      const text = document.getElementById('text-mask');
+      const icon = document.getElementById('icon-mask');
+
+      if (appState.maskAll) {
+        btn.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-500 text-white border border-amber-600 hover:bg-amber-600 transition shadow-sm';
+        text.textContent = '揭示全部答案';
+        icon.setAttribute('data-lucide', 'eye');
+        showToast('已進入提問遮罩模式！點擊單一棒圖可個別揭曉');
+      } else {
+        btn.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100 transition shadow-sm';
+        text.textContent = '隱藏答案 (?)';
+        icon.setAttribute('data-lucide', 'eye-off');
+        showToast('已顯示所有數值');
+      }
+      lucide.createIcons();
+      renderAll();
+    }
+
+    // 切換網格對齊
+    function toggleSnap() {
+      appState.snapToGrid = !appState.snapToGrid;
+      const btn = document.getElementById('btn-snap');
+      if (appState.snapToGrid) {
+        btn.className = 'flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-medium bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 transition';
+        btn.querySelector('span').textContent = '網格對齊: 開';
+      } else {
+        btn.className = 'flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-medium bg-slate-100 text-slate-600 border border-slate-200 hover:bg-slate-200 transition';
+        btn.querySelector('span').textContent = '網格對齊: 關';
+      }
+    }
+
+    function toggleGridBackground() {
+      const checked = document.getElementById('chk-show-grid').checked;
+      const wrapper = document.getElementById('canvas-wrapper');
+      if (checked) {
+        wrapper.classList.add('canvas-grid');
+        wrapper.classList.remove('canvas-no-grid');
+      } else {
+        wrapper.classList.remove('canvas-grid');
+        wrapper.classList.add('canvas-no-grid');
+      }
+    }
+
+    function updateUnitScale(val) {
+      const num = parseFloat(val);
+      if (!isNaN(num) && num >= 1 && num <= 20) {
+        appState.unitScale = num;
+        appState.bars.forEach(bar => {
+          if (bar.proportional) {
+            const v = parseFloat(bar.value);
+            if (!isNaN(v) && v > 0) {
+              bar.width = Math.max(40, Math.min(900, Math.round(v * appState.unitScale)));
+            }
+          }
+        });
+        renderAll();
+      }
+    }
+
+    function toggleProblemBanner() {
+      const banner = document.getElementById('problem-banner');
+      const input = document.getElementById('problem-text-input');
+      if (input.classList.contains('hidden')) {
+        input.classList.remove('hidden');
+        banner.querySelector('button').textContent = '收合題目';
+      } else {
+        input.classList.add('hidden');
+        banner.querySelector('button').textContent = '展開題目';
+      }
+    }
+
+    // =========================================================================
+    // 6. 課堂手寫畫筆標註功能
+    // =========================================================================
+    let isDrawing = false;
+    let drawCtx = null;
+
+    function initDrawingCanvas() {
+      const canvas = document.getElementById('draw-canvas');
+      drawCtx = canvas.getContext('2d');
+      drawCtx.lineCap = 'round';
+      drawCtx.lineJoin = 'round';
+      drawCtx.lineWidth = 3.5;
+
+      function getCanvasPos(e) {
+        const rect = canvas.getBoundingClientRect();
+        const coords = getClientCoords(e);
+        return {
+          x: coords.x - rect.left,
+          y: coords.y - rect.top
+        };
+      }
+
+      canvas.addEventListener('mousedown', (e) => {
+        if (appState.interactionMode !== 'draw') return;
+        isDrawing = true;
+        const pos = getCanvasPos(e);
+        drawCtx.strokeStyle = appState.penColor;
+        drawCtx.beginPath();
+        drawCtx.moveTo(pos.x, pos.y);
+      });
+
+      canvas.addEventListener('mousemove', (e) => {
+        if (!isDrawing || appState.interactionMode !== 'draw') return;
+        const pos = getCanvasPos(e);
+        drawCtx.lineTo(pos.x, pos.y);
+        drawCtx.stroke();
+      });
+
+      window.addEventListener('mouseup', () => {
+        isDrawing = false;
+      });
+
+      canvas.addEventListener('touchstart', (e) => {
+        if (appState.interactionMode !== 'draw') return;
+        if (e.cancelable) e.preventDefault();
+        isDrawing = true;
+        const pos = getCanvasPos(e);
+        drawCtx.strokeStyle = appState.penColor;
+        drawCtx.beginPath();
+        drawCtx.moveTo(pos.x, pos.y);
+      }, { passive: false });
+
+      canvas.addEventListener('touchmove', (e) => {
+        if (!isDrawing || appState.interactionMode !== 'draw') return;
+        if (e.cancelable) e.preventDefault();
+        const pos = getCanvasPos(e);
+        drawCtx.lineTo(pos.x, pos.y);
+        drawCtx.stroke();
+      }, { passive: false });
+
+      window.addEventListener('touchend', () => {
+        isDrawing = false;
+      });
+    }
+
+    function setInteractionMode(mode) {
+      appState.interactionMode = mode;
+      const btnSelect = document.getElementById('btn-mode-select');
+      const btnDraw = document.getElementById('btn-mode-draw');
+      const drawPanel = document.getElementById('draw-tools-panel');
+      const drawCanvas = document.getElementById('draw-canvas');
+
+      if (mode === 'draw') {
+        clearSelection();
+        btnDraw.className = 'w-full flex items-center justify-center md:justify-start gap-2 p-2 rounded-xl bg-rose-600 text-white font-bold text-xs transition shadow-sm';
+        btnSelect.className = 'w-full flex items-center justify-center md:justify-start gap-2 p-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs transition';
+        drawPanel.classList.remove('hidden');
+        drawCanvas.classList.remove('pointer-events-none');
+        drawCanvas.classList.add('cursor-crosshair');
+        showToast('畫筆模式：可直接在畫布上書寫或圈選重點');
+      } else {
+        btnSelect.className = 'w-full flex items-center justify-center md:justify-start gap-2 p-2 rounded-xl bg-indigo-600 text-white font-bold text-xs transition shadow-sm';
+        btnDraw.className = 'w-full flex items-center justify-center md:justify-start gap-2 p-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs transition';
+        drawPanel.classList.add('hidden');
+        drawCanvas.classList.add('pointer-events-none');
+        drawCanvas.classList.remove('cursor-crosshair');
+      }
+    }
+
+    function setPenColor(hex) {
+      appState.penColor = hex;
+      document.querySelectorAll('.pen-color-btn').forEach(btn => {
+        if (btn.dataset.color === hex) {
+          btn.classList.add('ring-2', 'ring-offset-1', 'ring-slate-700');
+        } else {
+          btn.classList.remove('ring-2', 'ring-offset-1', 'ring-slate-700');
+        }
+      });
+    }
+
+    function clearDrawings() {
+      const canvas = document.getElementById('draw-canvas');
+      if (drawCtx) {
+        drawCtx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+    }
+
+    // =========================================================================
+    // 7. 匯出圖片 (PNG) 與清空確認
+    // =========================================================================
+    function exportCanvasToPNG() {
+      // 計算目前所有物件的邊界範圍，自動裁切出乾淨的圖片
+      let minX = 100, minY = 50, maxX = 750, maxY = 400;
+      if (appState.bars.length > 0 || appState.brackets.length > 0) {
+        minX = Infinity; minY = Infinity; maxX = 0; maxY = 0;
+        appState.bars.forEach(b => {
+          minX = Math.min(minX, b.x - 130);
+          minY = Math.min(minY, b.y - 50);
+          maxX = Math.max(maxX, b.x + b.width + 60);
+          maxY = Math.max(maxY, b.y + b.height + 70);
+        });
+        appState.brackets.forEach(br => {
+          minX = Math.min(minX, br.x - 40);
+          minY = Math.min(minY, br.y - 50);
+          maxX = Math.max(maxX, br.x + br.width + 40);
+          maxY = Math.max(maxY, br.y + 60);
+        });
+        minX = Math.max(0, minX);
+        minY = Math.max(0, minY);
+      }
+
+      const exportW = Math.max(500, maxX - minX);
+      const exportH = Math.max(300, maxY - minY + 50);
+
+      const outCanvas = document.createElement('canvas');
+      outCanvas.width = exportW * 2; // 2x 高解析度輸出
+      outCanvas.height = exportH * 2;
+      const ctx = outCanvas.getContext('2d');
+      ctx.scale(2, 2);
+
+      // 白色背景
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, exportW, exportH);
+
+      // 頂部題目文字
+      const problemText = document.getElementById('problem-text-input').value;
+      ctx.fillStyle = '#1e293b';
+      ctx.font = 'bold 14px "Noto Sans TC", sans-serif';
+      ctx.fillText(problemText.slice(0, 55), 20, 28);
+
+      const offsetX = -minX + 20;
+      const offsetY = -minY + 50;
+
+      // 繪製垂直輔助虛線
+      appState.guidelines.forEach(line => {
+        ctx.save();
+        ctx.strokeStyle = line.color || '#ef4444';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([6, 4]);
+        ctx.beginPath();
+        ctx.moveTo(line.x + offsetX, line.y + offsetY);
+        ctx.lineTo(line.x + offsetX, line.y + line.height + offsetY);
+        ctx.stroke();
+        ctx.restore();
+      });
+
+      // 繪製思維棒圖
+      appState.bars.forEach(bar => {
+        const theme = COLOR_THEMES[bar.color] || COLOR_THEMES.blue;
+        const bx = bar.x + offsetX;
+        const by = bar.y + offsetY;
+        const isMasked = appState.maskAll && !appState.revealedIds.includes(bar.id);
+
+        // 左側標籤
+        if (bar.label) {
+          ctx.fillStyle = '#1e293b';
+          ctx.font = 'bold 14px "Noto Sans TC", sans-serif';
+          ctx.textAlign = 'right';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(bar.label, bx - 12, by + bar.height / 2);
+        }
+
+        // 棒體背景與框線
+        ctx.save();
+        ctx.fillStyle = bar.style === 'dashed' ? theme.lightHex : theme.hex;
+        ctx.strokeStyle = theme.borderHex;
+        ctx.lineWidth = 2;
+        if (bar.style === 'dashed') ctx.setLineDash([6, 4]);
+
+        ctx.beginPath();
+        ctx.roundRect(bx, by, bar.width, bar.height, 10);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+
+        // 分割線與數值
+        const segCount = Math.max(1, bar.segments || 1);
+        const segW = bar.width / segCount;
+        const numericVal = parseFloat(bar.value);
+        const singleSegVal = (!isNaN(numericVal) && segCount > 1)
+          ? (Number.isInteger(numericVal / segCount) ? (numericVal / segCount) : (numericVal / segCount).toFixed(1))
+          : '';
+
+        for (let i = 0; i < segCount; i++) {
+          if (i > 0) {
+            ctx.strokeStyle = 'rgba(255,255,255,0.7)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(bx + i * segW, by);
+            ctx.lineTo(bx + i * segW, by + bar.height);
+            ctx.stroke();
+          }
+          if (segCount > 1 && bar.showSegmentValues && singleSegVal !== '') {
+            ctx.fillStyle = (bar.style === 'dashed' || bar.color === 'amber' || bar.color === 'slate') ? '#1e293b' : '#ffffff';
+            ctx.font = 'bold 13px "Noto Sans TC", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            const txt = isMasked ? '?' : `${singleSegVal}${bar.unit || ''}`;
+            ctx.fillText(txt, bx + (i + 0.5) * segW, by + bar.height / 2);
+          }
+        }
+
+        if (segCount === 1 || !bar.showSegmentValues) {
+          ctx.fillStyle = (bar.style === 'dashed' || bar.color === 'amber' || bar.color === 'slate') ? '#1e293b' : '#ffffff';
+          ctx.font = 'bold 15px "Noto Sans TC", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          const displayVal = isMasked ? '?' : (bar.value ? `${bar.value}${bar.unit ? ' ' + bar.unit : ''}` : '');
+          ctx.fillText(displayVal, bx + bar.width / 2, by + bar.height / 2);
+        }
+      });
+
+      // 繪製大括號
+      appState.brackets.forEach(br => {
+        const x = br.x + offsetX;
+        const y = br.y + offsetY;
+        const w = br.width;
+        const mid = x + w / 2;
+        const h = 16;
+
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        if (br.direction === 'bottom') {
+          ctx.moveTo(x, y);
+          ctx.quadraticCurveTo(x, y + h * 0.6, x + 12, y + h * 0.6);
+          ctx.lineTo(mid - 10, y + h * 0.6);
+          ctx.quadraticCurveTo(mid, y + h * 0.6, mid, y + h);
+          ctx.quadraticCurveTo(mid, y + h * 0.6, mid + 10, y + h * 0.6);
+          ctx.lineTo(x + w - 12, y + h * 0.6);
+          ctx.quadraticCurveTo(x + w, y + h * 0.6, x + w, y);
+        } else {
+          ctx.moveTo(x, y + h);
+          ctx.quadraticCurveTo(x, y + h * 0.4, x + 12, y + h * 0.4);
+          ctx.lineTo(mid - 10, y + h * 0.4);
+          ctx.quadraticCurveTo(mid, y + h * 0.4, mid, y);
+          ctx.quadraticCurveTo(mid, y + h * 0.4, mid + 10, y + h * 0.4);
+          ctx.lineTo(x + w - 12, y + h * 0.4);
+          ctx.quadraticCurveTo(x + w, y + h * 0.4, x + w, y + h);
+        }
+        ctx.stroke();
+
+        const isMasked = appState.maskAll && !appState.revealedIds.includes(br.id);
+        ctx.fillStyle = '#1e293b';
+        ctx.font = 'bold 13px "Noto Sans TC", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(isMasked ? '?' : (br.text || ''), mid, br.direction === 'bottom' ? y + h + 16 : y - 8);
+      });
+
+      // 下載 PNG
+      const link = document.createElement('a');
+      link.download = `思維棒圖_${new Date().toISOString().slice(0, 10)}.png`;
+      link.href = outCanvas.toDataURL('image/png');
+      link.click();
+      showToast('已成功匯出思維棒圖 PNG 圖片！');
+    }
+
+    function confirmClearCanvas() {
+      const overlay = document.getElementById('modal-overlay');
+      const confirmBtn = document.getElementById('modal-confirm-btn');
+      overlay.classList.remove('hidden');
+
+      confirmBtn.onclick = function () {
+        appState.bars = [];
+        appState.brackets = [];
+        appState.guidelines = [];
+        clearSelection();
+        clearDrawings();
+        saveHistory();
+        renderAll();
+        closeModal();
+        showToast('畫布已全部清空');
+      };
+    }
+
+    function closeModal() {
+      document.getElementById('modal-overlay').classList.add('hidden');
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast-msg');
+      toast.textContent = msg;
+      toast.classList.remove('opacity-0');
+      clearTimeout(toast._timer);
+      toast._timer = setTimeout(() => {
+        toast.classList.add('opacity-0');
+      }, 2400);
+    }
+
+    // 鍵盤快捷鍵支援 (Delete 刪除、Ctrl+Z 復原、方向鍵微調位置)
+    function setupKeyboardShortcuts() {
+      window.addEventListener('keydown', (e) => {
+        if (['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+          e.preventDefault();
+          if (e.shiftKey) redo(); else undo();
+        } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
+          e.preventDefault();
+          redo();
+        } else if (e.key === 'Delete' || e.key === 'Backspace') {
+          if (appState.selectedId) {
+            e.preventDefault();
+            deleteSelected();
+          }
+        } else if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key) && appState.selectedId) {
+          e.preventDefault();
+          const step = e.shiftKey ? 20 : 5;
+          const target = appState.bars.find(b => b.id === appState.selectedId)
+            || appState.brackets.find(b => b.id === appState.selectedId)
+            || appState.guidelines.find(l => l.id === appState.selectedId);
+          if (target) {
+            if (e.key === 'ArrowUp') target.y = Math.max(0, target.y - step);
+            if (e.key === 'ArrowDown') target.y += step;
+            if (e.key === 'ArrowLeft') target.x = Math.max(0, target.x - step);
+            if (e.key === 'ArrowRight') target.x += step;
+            renderAll();
+          }
+        }
+      });
+    }
+  </script>
+</body>
+</html>
