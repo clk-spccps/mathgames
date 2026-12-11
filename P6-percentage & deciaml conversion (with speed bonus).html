@@ -1,0 +1,1804 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Power-Up Percentages: Tug &amp; Convert!</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --p1-color: #FF5E7E;
+            --p1-dark: #D9385A;
+            --p2-color: #3B82F6;
+            --p2-dark: #1D4ED8;
+            --bg-sky: #E0F2FE;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Fredoka', 'Nunito', sans-serif;
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+            background: linear-gradient(180deg, #7DD3FC 0%, #BAE6FD 45%, #FEF08A 80%, #86EFAC 100%);
+            min-height: 100vh;
+            color: #1E293B;
+        }
+
+        /* Anime speed lines & energetic animations */
+        @keyframes floatSlow {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-8px); }
+        }
+
+        @keyframes pullLeft {
+            0% { transform: translateX(0) rotate(0deg); }
+            30% { transform: translateX(-18px) rotate(-12deg) scale(1.08); }
+            70% { transform: translateX(-8px) rotate(-6deg); }
+            100% { transform: translateX(0) rotate(0deg); }
+        }
+
+        @keyframes pullRight {
+            0% { transform: translateX(0) rotate(0deg); }
+            30% { transform: translateX(18px) rotate(12deg) scale(1.08); }
+            70% { transform: translateX(8px) rotate(6deg); }
+            100% { transform: translateX(0) rotate(0deg); }
+        }
+
+        @keyframes stumble {
+            0%, 100% { transform: translateX(0) rotate(0deg); }
+            25% { transform: translateX(8px) rotate(10deg); }
+            50% { transform: translateX(-8px) rotate(-10deg); }
+            75% { transform: translateX(6px) rotate(6deg); }
+        }
+
+        @keyframes idleBob {
+            0%, 100% { transform: translateY(0) scaleY(1); }
+            50% { transform: translateY(-4px) scaleY(1.03); }
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.7); opacity: 0; }
+            70% { transform: scale(1.06); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        @keyframes shakeCard {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-8px); }
+            40% { transform: translateX(8px); }
+            60% { transform: translateX(-6px); }
+            80% { transform: translateX(6px); }
+        }
+
+        @keyframes pulseFlashGreen {
+            0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.8); }
+            100% { box-shadow: 0 0 0 22px rgba(34, 197, 94, 0); }
+        }
+
+        @keyframes pulseFlashRed {
+            0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.8); }
+            100% { box-shadow: 0 0 0 22px rgba(239, 68, 68, 0); }
+        }
+
+        @keyframes spinSlow {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .animate-float { animation: floatSlow 3.5s ease-in-out infinite; }
+        .animate-idle { animation: idleBob 1.2s ease-in-out infinite; }
+        .animate-pull-left { animation: pullLeft 0.45s cubic-bezier(0.22, 1, 0.36, 1); }
+        .animate-pull-right { animation: pullRight 0.45s cubic-bezier(0.22, 1, 0.36, 1); }
+        .animate-stumble { animation: stumble 0.4s ease-in-out; }
+        .animate-pop { animation: popIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+        .animate-shake { animation: shakeCard 0.35s ease-in-out; }
+        .flash-correct { animation: pulseFlashGreen 0.5s ease-out; }
+        .flash-wrong { animation: pulseFlashRed 0.5s ease-out; }
+
+        /* Chibi Game Button Styling */
+        .btn-kawaii {
+            transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.15s ease;
+            box-shadow: 0 5px 0 rgba(15, 23, 42, 0.22);
+        }
+        .btn-kawaii:active {
+            transform: translateY(4px);
+            box-shadow: 0 1px 0 rgba(15, 23, 42, 0.22);
+        }
+
+        .option-btn {
+            transition: transform 0.1s ease, box-shadow 0.1s ease, border-color 0.15s ease;
+            box-shadow: 0 4px 0 #CBD5E1;
+        }
+        .option-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 0 #94A3B8;
+        }
+        .option-btn:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #94A3B8;
+        }
+
+        /* Rope texture pattern */
+        .tug-rope {
+            background: repeating-linear-gradient(
+                -45deg,
+                #D97706,
+                #D97706 10px,
+                #F59E0B 10px,
+                #F59E0B 20px
+            );
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.25), inset 0 2px 3px rgba(255, 255, 255, 0.5);
+        }
+
+        /* Decorative anime sunburst */
+        .sunburst-bg {
+            background: repeating-conic-gradient(
+                from 0deg,
+                rgba(255, 255, 255, 0.28) 0deg 15deg,
+                rgba(255, 255, 255, 0.05) 15deg 30deg
+            );
+        }
+
+        /* Custom scrollbar for summary review */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #F1F5F9;
+            border-radius: 999px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #94A3B8;
+            border-radius: 999px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between relative overflow-x-hidden">
+
+    <!-- Background Decorative Clouds & Hills -->
+    <div class="fixed inset-0 pointer-events-none overflow-hidden z-0">
+        <!-- Clouds -->
+        <svg class="absolute top-6 left-6 w-28 h-16 text-white opacity-85 animate-float" viewBox="0 0 120 60" fill="currentColor">
+            <path d="M25,50 Q10,50 10,36 Q10,23 24,22 Q30,8 48,10 Q64,5 76,18 Q92,16 98,30 Q110,32 108,44 Q105,50 92,50 Z"/>
+        </svg>
+        <svg class="absolute top-12 right-10 w-36 h-20 text-white opacity-80 animate-float" style="animation-delay: 1.4s;" viewBox="0 0 120 60" fill="currentColor">
+            <path d="M25,50 Q10,50 10,36 Q10,23 24,22 Q30,8 48,10 Q64,5 76,18 Q92,16 98,30 Q110,32 108,44 Q105,50 92,50 Z"/>
+        </svg>
+        <!-- Rolling Green Hills -->
+        <svg class="absolute bottom-0 left-0 w-full h-44 sm:h-56" preserveAspectRatio="none" viewBox="0 0 1440 320">
+            <path fill="#4ADE80" d="M0,192L80,186.7C160,181,320,171,480,181.3C640,192,800,224,960,218.7C1120,213,1280,171,1360,149.3L1440,128L1440,320L1360,320C1280,320,1120,320,960,320C800,320,640,320,480,320C320,320,160,320,80,320L0,320Z"></path>
+            <path fill="#22C55E" d="M0,240L120,229.3C240,219,480,197,720,208C960,219,1200,261,1320,282.7L1440,304L1440,320L1320,320C1200,320,960,320,720,320C480,320,240,320,120,320L0,320Z"></path>
+        </svg>
+    </div>
+
+    <!-- Particle Effects Canvas -->
+    <canvas id="fx-canvas" class="fixed inset-0 pointer-events-none z-50"></canvas>
+
+    <!-- Top Navigation / Quick Controls -->
+    <header class="relative z-20 w-full max-w-7xl mx-auto px-3 sm:px-6 pt-3 pb-1 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 bg-white/90 backdrop-blur-sm px-3.5 py-1.5 rounded-full shadow-md border-2 border-amber-300">
+            <span class="text-xl sm:text-2xl">⭐</span>
+            <h1 class="text-sm sm:text-xl font-extrabold tracking-tight bg-gradient-to-r from-rose-500 via-amber-500 to-blue-600 bg-clip-text text-transparent">
+                POWER-UP PERCENTAGES: TUG &amp; CONVERT!
+            </h1>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <!-- Sound Toggle -->
+            <button id="btn-sound" onclick="toggleSound()" title="Toggle Sound" class="btn-kawaii bg-white hover:bg-amber-50 text-slate-700 font-bold px-3 py-1.5 rounded-full border-2 border-slate-200 text-sm sm:text-base flex items-center gap-1 cursor-pointer">
+                <span id="sound-icon">🔊</span>
+            </button>
+            <!-- Restart Round/Match -->
+            <button id="btn-restart" onclick="restartCurrentGame()" class="hidden btn-kawaii bg-amber-400 hover:bg-amber-300 text-amber-950 font-extrabold px-3 py-1.5 rounded-full border-2 border-amber-500 text-xs sm:text-sm cursor-pointer">
+                ↻ Restart
+            </button>
+            <!-- Switch Mode / Home -->
+            <button id="btn-home" onclick="returnToMenu()" class="hidden btn-kawaii bg-rose-500 hover:bg-rose-400 text-white font-extrabold px-3 py-1.5 rounded-full border-2 border-rose-600 text-xs sm:text-sm cursor-pointer">
+                ⇄ Mode
+            </button>
+        </div>
+    </header>
+
+    <!-- MAIN CONTENT CONTAINER -->
+    <main class="relative z-10 flex-1 w-full max-w-7xl mx-auto px-3 sm:px-6 py-2 flex flex-col justify-center">
+
+        <!-- ==================== SCREEN 1: CHOOSE 1P OR 2P MODE ==================== -->
+        <section id="screen-setup" class="w-full max-w-3xl mx-auto bg-white/95 backdrop-blur-md rounded-3xl shadow-2xl border-4 border-amber-300 p-5 sm:p-8 animate-pop">
+            <div class="text-center mb-6 sm:mb-8">
+                <span class="inline-block bg-amber-100 text-amber-800 font-extrabold text-xs sm:text-sm px-3.5 py-1 rounded-full border border-amber-300 mb-2">
+                    P6 PERCENTAGE ⇄ DECIMAL • BASIC • ADVANCE • MASTER
+                </span>
+                <h2 class="text-2xl sm:text-4xl font-black text-slate-800 tracking-tight">
+                    POWER-UP PERCENTAGES
+                </h2>
+                <p class="text-sm sm:text-lg font-extrabold text-amber-600 mt-1">
+                    STEP 1: SELECT GAME MODE
+                </p>
+            </div>
+
+            <!-- Mode Selector Cards -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6 max-w-2xl mx-auto">
+                <button id="mode-1p" onclick="chooseModeAndProceed('1P')" class="btn-kawaii rounded-3xl p-6 sm:p-8 border-4 border-rose-400 bg-gradient-to-b from-rose-50 to-rose-100/80 hover:from-rose-100 hover:to-rose-200 text-rose-700 flex flex-col items-center cursor-pointer transition-all group">
+                    <span class="text-5xl sm:text-6xl mb-3 group-hover:scale-110 transition-transform">🤖</span>
+                    <span class="font-black text-2xl sm:text-3xl tracking-tight">1 PLAYER</span>
+                    <span class="text-xs sm:text-sm font-extrabold opacity-80 mt-1 bg-white/80 px-3 py-1 rounded-full">VS CPU RIVAL</span>
+                </button>
+                <button id="mode-2p" onclick="chooseModeAndProceed('2P')" class="btn-kawaii rounded-3xl p-6 sm:p-8 border-4 border-blue-400 bg-gradient-to-b from-blue-50 to-blue-100/80 hover:from-blue-100 hover:to-blue-200 text-blue-700 flex flex-col items-center cursor-pointer transition-all group">
+                    <span class="text-5xl sm:text-6xl mb-3 group-hover:scale-110 transition-transform">⚡</span>
+                    <span class="font-black text-2xl sm:text-3xl tracking-tight">2 PLAYERS</span>
+                    <span class="text-xs sm:text-sm font-extrabold opacity-80 mt-1 bg-white/80 px-3 py-1 rounded-full">SPLIT-SCREEN DUEL</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- ==================== SCREEN 1B: CHOOSE CHARACTERS ==================== -->
+        <section id="screen-characters" class="hidden w-full max-w-4xl mx-auto bg-white/95 backdrop-blur-md rounded-3xl shadow-2xl border-4 border-amber-300 p-4 sm:p-7 animate-pop">
+            <div class="flex items-center justify-between mb-4 sm:mb-6">
+                <button onclick="showScreen('screen-setup')" class="btn-kawaii bg-slate-100 hover:bg-slate-200 text-slate-700 font-black text-xs sm:text-sm px-3.5 py-2 rounded-full border-2 border-slate-300 cursor-pointer">
+                    ← Back
+                </button>
+                <div class="text-center">
+                    <span id="char-step-mode-badge" class="inline-block bg-amber-100 text-amber-800 font-extrabold text-xs px-3 py-0.5 rounded-full border border-amber-300 mb-1">
+                        1 PLAYER MODE
+                    </span>
+                    <h2 class="text-xl sm:text-3xl font-black text-slate-800 tracking-tight">
+                        STEP 2: CHOOSE HEROES!
+                    </h2>
+                </div>
+                <div class="w-16 sm:w-20"></div>
+            </div>
+
+            <!-- Character Selection Panels -->
+            <div id="char-selection-layout" class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 mb-6">
+                <!-- Player 1 Character Picker -->
+                <div class="bg-rose-50/90 rounded-2xl p-4 border-3 border-rose-300">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="bg-rose-500 text-white font-black text-xs sm:text-sm px-3 py-1 rounded-full">PLAYER 1 (LEFT)</span>
+                        <span id="p1-selected-name" class="font-black text-rose-700 text-sm sm:text-base">Mario</span>
+                    </div>
+                    <div id="p1-char-grid" class="grid grid-cols-4 gap-2">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+
+                <!-- Player 2 / CPU Character Picker -->
+                <div id="p2-picker-card" class="bg-blue-50/90 rounded-2xl p-4 border-3 border-blue-300">
+                    <div class="flex items-center justify-between mb-3">
+                        <span id="p2-role-badge" class="bg-blue-500 text-white font-black text-xs sm:text-sm px-3 py-1 rounded-full">CPU RIVAL (RIGHT)</span>
+                        <span id="p2-selected-name" class="font-black text-blue-700 text-sm sm:text-base">Luigi</span>
+                    </div>
+                    <div id="p2-char-grid" class="grid grid-cols-4 gap-2">
+                        <!-- Populated by JS -->
+                    </div>
+                    <!-- Auto-selected CPU Rival Showcase (Shown in 1P mode) -->
+                    <div id="cpu-auto-preview" class="hidden flex-col items-center justify-center bg-white/85 rounded-2xl p-3 border-2 border-blue-200">
+                        <div class="flex items-center gap-3">
+                            <div id="cpu-auto-avatar" class="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 text-white flex items-center justify-center font-black text-3xl sm:text-4xl shadow-md border-4 border-blue-200 animate-idle">?</div>
+                            <div class="text-left">
+                                <div class="text-[11px] font-black uppercase tracking-wider text-blue-500">MYSTERY CPU RIVAL</div>
+                                <div id="cpu-auto-name" class="text-xl sm:text-2xl font-black text-slate-800">???</div>
+                                <div class="text-xs font-bold text-slate-500">Revealed when battle starts!</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Start Button -->
+            <div class="text-center">
+                <button onclick="startMatch()" class="btn-kawaii w-full sm:w-auto px-10 py-4 bg-gradient-to-r from-emerald-400 to-green-500 hover:from-emerald-300 hover:to-green-400 text-white font-black text-xl sm:text-2xl rounded-2xl border-4 border-green-600 shadow-xl cursor-pointer tracking-wide">
+                    START BATTLE! 🔥
+                </button>
+            </div>
+        </section>
+
+        <!-- ==================== SCREEN 2: ACTIVE GAME ARENA ==================== -->
+        <section id="screen-game" class="hidden w-full flex-col gap-3">
+
+            <!-- TOP HUD & TUG-OF-WAR STAGE -->
+            <div class="bg-white/95 backdrop-blur-md rounded-3xl shadow-xl border-4 border-amber-300 p-3 sm:p-4 relative overflow-hidden">
+                <!-- Round & 45s Countdown Header -->
+                <div class="flex items-center justify-between gap-2 mb-2">
+                    <!-- P1 Score Pill -->
+                    <div class="flex items-center gap-2 bg-rose-100 border-2 border-rose-400 px-3 py-1 rounded-2xl">
+                        <span id="hud-p1-name" class="font-black text-rose-700 text-xs sm:text-base truncate max-w-[90px] sm:max-w-[140px]">Mochi</span>
+                        <span id="hud-p1-score" class="bg-rose-500 text-white font-black text-base sm:text-xl px-2.5 py-0.5 rounded-xl">0</span>
+                    </div>
+
+                    <!-- Center Round & 45s Timer -->
+                    <div class="flex flex-col items-center">
+                        <div class="flex items-center gap-2">
+                            <span id="hud-round-badge" class="bg-amber-400 text-amber-950 font-black text-xs sm:text-sm px-3 py-0.5 rounded-full border border-amber-500">
+                                ROUND 1 • BASIC
+                            </span>
+                            <button onclick="finishMatchEarly()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-extrabold text-xs px-2.5 py-0.5 rounded-full cursor-pointer">
+                                Summary ➔
+                            </button>
+                        </div>
+                        <div id="hud-timer" class="text-2xl sm:text-4xl font-black text-slate-800 leading-none mt-1 tabular-nums">
+                            45s
+                        </div>
+                    </div>
+
+                    <!-- P2 Score Pill -->
+                    <div class="flex items-center gap-2 bg-blue-100 border-2 border-blue-400 px-3 py-1 rounded-2xl">
+                        <span id="hud-p2-score" class="bg-blue-500 text-white font-black text-base sm:text-xl px-2.5 py-0.5 rounded-xl">0</span>
+                        <span id="hud-p2-name" class="font-black text-blue-700 text-xs sm:text-base truncate max-w-[90px] sm:max-w-[140px]">Kuro</span>
+                    </div>
+                </div>
+
+                <!-- TUG OF WAR VISUAL STAGE -->
+                <div class="relative w-full h-28 sm:h-36 bg-gradient-to-b from-sky-100 via-sky-50 to-emerald-200 rounded-2xl border-2 border-sky-200 overflow-hidden flex items-center justify-center">
+                    <!-- Win Zone Markers -->
+                    <div class="absolute left-0 top-0 bottom-0 w-10 sm:w-14 bg-rose-500/20 border-r-2 border-dashed border-rose-400 flex items-center justify-center">
+                        <span class="text-[10px] sm:text-xs font-black text-rose-600 -rotate-90 whitespace-nowrap">P1 GOAL</span>
+                    </div>
+                    <div class="absolute right-0 top-0 bottom-0 w-10 sm:w-14 bg-blue-500/20 border-l-2 border-dashed border-blue-400 flex items-center justify-center">
+                        <span class="text-[10px] sm:text-xs font-black text-blue-600 rotate-90 whitespace-nowrap">P2 GOAL</span>
+                    </div>
+
+                    <!-- Center Line -->
+                    <div class="absolute top-0 bottom-0 left-1/2 -translate-x-1/2 w-1 bg-amber-400/80 z-0"></div>
+                    <div class="absolute top-1 left-1/2 -translate-x-1/2 bg-amber-400 text-amber-950 font-black text-[10px] px-2 py-0.5 rounded-full z-10">
+                        CENTER
+                    </div>
+
+                    <!-- Movable Rope + Characters Assembly -->
+                    <div id="tug-assembly" class="relative z-10 flex items-center justify-center transition-transform duration-300 ease-out" style="transform: translateX(0px);">
+                        <!-- Player 1 Character Avatar -->
+                        <div id="stage-p1-avatar" class="w-20 h-20 sm:w-24 sm:h-24 -mr-3 z-20 animate-idle"></div>
+
+                        <!-- The Rope -->
+                        <div class="w-44 sm:w-72 h-3.5 sm:h-4 tug-rope rounded-full relative flex items-center justify-center z-10">
+                            <!-- Center Red Ribbon / Flag -->
+                            <div class="w-4 h-7 bg-rose-600 border-2 border-white rounded-sm shadow-md flex items-center justify-center">
+                                <div class="w-1.5 h-1.5 bg-yellow-300 rounded-full"></div>
+                            </div>
+                        </div>
+
+                        <!-- Player 2 Character Avatar (Flipped horizontally to face left) -->
+                        <div id="stage-p2-avatar" class="w-20 h-20 sm:w-24 sm:h-24 -ml-3 z-20 animate-idle" style="transform: scaleX(-1);"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SPLIT-SCREEN SIMULTANEOUS QUESTION PANELS -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
+
+                <!-- PLAYER 1 PANEL (LEFT) -->
+                <div id="panel-p1" class="bg-white/95 backdrop-blur-md rounded-3xl shadow-xl border-4 border-rose-400 p-3.5 sm:p-5 flex flex-col justify-between relative overflow-hidden">
+                    <!-- Top Status Bar: Question Counter + Per-Question Mini Timer -->
+                    <div>
+                        <div class="flex items-center justify-between mb-1.5">
+                            <span class="bg-rose-500 text-white font-black text-xs px-2.5 py-0.5 rounded-full">
+                                P1 • Q<span id="p1-q-num">1</span>
+                            </span>
+                            <span id="p1-streak" class="text-xs font-black text-amber-600"></span>
+                            <span id="p1-q-time-text" class="text-xs font-black text-rose-600 tabular-nums">10.0s</span>
+                        </div>
+                        <!-- Per-Question Timer Bar -->
+                        <div class="w-full h-2.5 bg-rose-100 rounded-full overflow-hidden mb-3">
+                            <div id="p1-q-bar" class="h-full bg-gradient-to-r from-rose-500 to-amber-400 transition-all duration-100" style="width: 100%;"></div>
+                        </div>
+
+                        <!-- Question Prompt Box -->
+                        <div class="bg-rose-50 border-2 border-rose-200 rounded-2xl p-3 sm:p-4 text-center mb-3 relative">
+                            <div id="p1-q-type" class="text-xs font-extrabold uppercase tracking-wider text-rose-500 mb-0.5">
+                                CONVERT TO DECIMAL
+                            </div>
+                            <div id="p1-q-text" class="text-3xl sm:text-4xl font-black text-slate-800 tracking-tight">
+                                45%
+                            </div>
+                            <!-- Instant Feedback Badge -->
+                            <div id="p1-feedback" class="hidden absolute inset-0 rounded-2xl flex items-center justify-center font-black text-2xl sm:text-3xl backdrop-blur-[2px]"></div>
+                        </div>
+                    </div>
+
+                    <!-- 4 Independent Shuffled Choices -->
+                    <div id="p1-options" class="grid grid-cols-2 gap-2.5 sm:gap-3">
+                        <!-- Buttons injected by JS -->
+                    </div>
+                </div>
+
+                <!-- PLAYER 2 / CPU PANEL (RIGHT) -->
+                <div id="panel-p2" class="bg-white/95 backdrop-blur-md rounded-3xl shadow-xl border-4 border-blue-400 p-3.5 sm:p-5 flex flex-col justify-between relative overflow-hidden">
+                    <!-- Top Status Bar -->
+                    <div>
+                        <div class="flex items-center justify-between mb-1.5">
+                            <span id="p2-panel-badge" class="bg-blue-500 text-white font-black text-xs px-2.5 py-0.5 rounded-full">
+                                P2 • Q<span id="p2-q-num">1</span>
+                            </span>
+                            <span id="p2-streak" class="text-xs font-black text-amber-600"></span>
+                            <span id="p2-q-time-text" class="text-xs font-black text-blue-600 tabular-nums">10.0s</span>
+                        </div>
+                        <!-- Per-Question Timer Bar -->
+                        <div class="w-full h-2.5 bg-blue-100 rounded-full overflow-hidden mb-3">
+                            <div id="p2-q-bar" class="h-full bg-gradient-to-r from-blue-500 to-cyan-400 transition-all duration-100" style="width: 100%;"></div>
+                        </div>
+
+                        <!-- Question Prompt Box -->
+                        <div class="bg-blue-50 border-2 border-blue-200 rounded-2xl p-3 sm:p-4 text-center mb-3 relative">
+                            <div id="p2-q-type" class="text-xs font-extrabold uppercase tracking-wider text-blue-500 mb-0.5">
+                                CONVERT TO DECIMAL
+                            </div>
+                            <div id="p2-q-text" class="text-3xl sm:text-4xl font-black text-slate-800 tracking-tight">
+                                45%
+                            </div>
+                            <!-- Instant Feedback Badge -->
+                            <div id="p2-feedback" class="hidden absolute inset-0 rounded-2xl flex items-center justify-center font-black text-2xl sm:text-3xl backdrop-blur-[2px]"></div>
+                        </div>
+                    </div>
+
+                    <!-- 4 Independent Shuffled Choices -->
+                    <div id="p2-options" class="grid grid-cols-2 gap-2.5 sm:gap-3">
+                        <!-- Buttons injected by JS -->
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- ==================== SCREEN 3: ROUND TRANSITION OVERLAY ==================== -->
+        <section id="screen-round-over" class="hidden w-full max-w-2xl mx-auto bg-white/95 backdrop-blur-md rounded-3xl shadow-2xl border-4 border-amber-400 p-6 sm:p-8 text-center animate-pop">
+            <div class="inline-block bg-amber-100 text-amber-800 font-black text-sm px-4 py-1 rounded-full border border-amber-300 mb-2">
+                TIME'S UP!
+            </div>
+            <h2 id="round-over-title" class="text-3xl sm:text-4xl font-black text-slate-800 mb-1">
+                ROUND 1 COMPLETE!
+            </h2>
+            <p id="round-over-winner" class="text-lg sm:text-xl font-black text-emerald-600 mb-4">
+                🎉 Mario Wins the Round!
+            </p>
+
+            <!-- Round Score & Rope Summary -->
+            <div class="grid grid-cols-2 gap-4 mb-5">
+                <div class="bg-rose-50 border-3 border-rose-300 rounded-2xl p-4">
+                    <div id="ro-p1-name" class="font-black text-rose-600 text-sm sm:text-base">Player 1</div>
+                    <div id="ro-p1-score" class="text-3xl sm:text-4xl font-black text-rose-700 mt-1">0</div>
+                </div>
+                <div class="bg-blue-50 border-3 border-blue-300 rounded-2xl p-4">
+                    <div id="ro-p2-name" class="font-black text-blue-600 text-sm sm:text-base">Player 2</div>
+                    <div id="ro-p2-score" class="text-3xl sm:text-4xl font-black text-blue-700 mt-1">0</div>
+                </div>
+            </div>
+
+            <div id="ro-rope-status" class="bg-amber-50 border-2 border-amber-200 rounded-xl py-2.5 px-4 font-extrabold text-amber-900 text-sm sm:text-base mb-6">
+                Rope Position: Center Tie!
+            </div>
+
+            <!-- Manual Choice Buttons: Play Again (Next Round) OR End Game -->
+            <div class="flex flex-col sm:flex-row justify-center gap-3 sm:gap-4">
+                <button onclick="startNextRoundNow()" class="btn-kawaii flex-1 bg-gradient-to-r from-emerald-400 to-green-500 hover:from-emerald-300 hover:to-green-400 text-white font-black text-base sm:text-lg px-6 py-4 rounded-2xl border-3 border-green-600 cursor-pointer">
+                    Play Again (Next Round) ⚡
+                </button>
+                <button onclick="finishMatchEarly()" class="btn-kawaii flex-1 bg-slate-700 hover:bg-slate-600 text-white font-black text-base sm:text-lg px-6 py-4 rounded-2xl border-3 border-slate-900 cursor-pointer">
+                    End Game &amp; View Solutions 📖
+                </button>
+            </div>
+        </section>
+
+        <!-- ==================== SCREEN 4: FINAL SUMMARY & SOLUTION REVIEW ==================== -->
+        <section id="screen-summary" class="hidden w-full max-w-4xl mx-auto bg-white/95 backdrop-blur-md rounded-3xl shadow-2xl border-4 border-amber-400 p-4 sm:p-7 animate-pop">
+            <div class="text-center mb-5">
+                <!-- Winner Character Holding Trophy Showcase -->
+                <div id="summary-trophy-showcase" class="flex items-center justify-center mb-2">
+                    <div class="text-4xl sm:text-5xl">🏆</div>
+                </div>
+                <h2 id="summary-winner-text" class="text-2xl sm:text-4xl font-black text-slate-800">
+                    PLAYER 1 WINS THE MATCH!
+                </h2>
+                <p id="summary-subtitle" class="text-sm sm:text-base font-bold text-slate-500 mt-1">
+                    Final Score &amp; Rope Position
+                </p>
+            </div>
+
+            <!-- Final Score Cards -->
+            <div class="grid grid-cols-2 gap-3 sm:gap-5 max-w-xl mx-auto mb-6">
+                <div class="bg-rose-50 border-3 border-rose-400 rounded-2xl p-3 sm:p-4 text-center">
+                    <div id="sum-p1-name" class="font-black text-rose-600 text-sm sm:text-lg">Player 1</div>
+                    <div id="sum-p1-score" class="text-3xl sm:text-5xl font-black text-rose-700">0</div>
+                    <div id="sum-p1-acc" class="text-xs font-bold text-rose-500 mt-1">0 Correct</div>
+                </div>
+                <div class="bg-blue-50 border-3 border-blue-400 rounded-2xl p-3 sm:p-4 text-center">
+                    <div id="sum-p2-name" class="font-black text-blue-600 text-sm sm:text-lg">Player 2</div>
+                    <div id="sum-p2-score" class="text-3xl sm:text-5xl font-black text-blue-700">0</div>
+                    <div id="sum-p2-acc" class="text-xs font-bold text-blue-500 mt-1">0 Correct</div>
+                </div>
+            </div>
+
+            <!-- Solution & Method Review Section -->
+            <div class="bg-slate-50 border-2 border-slate-200 rounded-2xl p-3.5 sm:p-5 mb-6">
+                <div class="flex items-center justify-between mb-3">
+                    <h3 class="font-black text-base sm:text-xl text-slate-800 flex items-center gap-2">
+                        <span>📖</span> Solution &amp; Conversion Guide
+                    </h3>
+                    <span class="text-xs font-bold bg-amber-100 text-amber-800 px-2.5 py-1 rounded-full">
+                        P6 Exam Tips
+                    </span>
+                </div>
+
+                <!-- Quick Formula Reminder Banner -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-3 text-xs sm:text-sm font-extrabold">
+                    <div class="bg-rose-100/80 text-rose-900 px-3 py-2 rounded-xl border border-rose-200">
+                        % ➔ Decimal: Divide by 100 (move dot 2 places LEFT)
+                    </div>
+                    <div class="bg-blue-100/80 text-blue-900 px-3 py-2 rounded-xl border border-blue-200">
+                        Decimal ➔ %: Multiply by 100 (move dot 2 places RIGHT)
+                    </div>
+                </div>
+
+                <!-- Separate Player Solution Sections -->
+                <div id="summary-review-container" class="max-h-72 overflow-y-auto pr-1">
+                    <!-- Populated dynamically -->
+                </div>
+            </div>
+
+            <!-- Level Selector (Unlocked after winning BASIC) -->
+            <div id="level-unlock-panel" class="hidden bg-amber-50/90 border-3 border-amber-300 rounded-2xl p-4 mb-5 text-center">
+                <div class="text-xs sm:text-sm font-black text-amber-800 uppercase tracking-wider mb-2.5">
+                    🌟 CHOOSE YOUR NEXT LEVEL!
+                </div>
+                <div class="grid grid-cols-3 gap-2.5 sm:gap-4 max-w-xl mx-auto">
+                    <button onclick="startSpecificLevel(1)" class="btn-kawaii bg-sky-500 hover:bg-sky-400 text-white font-black text-sm sm:text-base py-3.5 px-2 rounded-2xl border-3 border-sky-700 cursor-pointer flex items-center justify-center gap-1.5">
+                        <span>BASIC 🌱</span>
+                    </button>
+                    <button onclick="startSpecificLevel(2)" class="btn-kawaii bg-emerald-500 hover:bg-emerald-400 text-white font-black text-sm sm:text-base py-3.5 px-2 rounded-2xl border-3 border-emerald-700 cursor-pointer flex items-center justify-center gap-1.5">
+                        <span>ADVANCE ⚡</span>
+                    </button>
+                    <button onclick="startSpecificLevel(3)" class="btn-kawaii bg-purple-600 hover:bg-purple-500 text-white font-black text-sm sm:text-base py-3.5 px-2 rounded-2xl border-3 border-purple-800 cursor-pointer flex items-center justify-center gap-1.5">
+                        <span>MASTER 👑</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex flex-wrap justify-center gap-3">
+                <button id="btn-replay-same" onclick="replaySameRound()" class="btn-kawaii bg-sky-500 hover:bg-sky-400 text-white font-black text-sm sm:text-lg px-5 py-3.5 rounded-2xl border-3 border-sky-700 cursor-pointer">
+                    Play Again (BASIC) 🔄
+                </button>
+                <button id="btn-next-level" onclick="startNextRoundNow()" class="btn-kawaii bg-gradient-to-r from-emerald-400 to-green-500 hover:from-emerald-300 hover:to-green-400 text-white font-black text-sm sm:text-lg px-5 py-3.5 rounded-2xl border-3 border-green-600 cursor-pointer">
+                    Next Round: ADVANCE ⚡
+                </button>
+                <button onclick="returnToMenu()" class="btn-kawaii bg-amber-400 hover:bg-amber-300 text-amber-950 font-black text-sm sm:text-lg px-5 py-3.5 rounded-2xl border-3 border-amber-500 cursor-pointer">
+                    Change Mode / Heroes 🎭
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        /**
+         * ============================================================================
+         * 1. KAWAII SUPER MARIO-INSPIRED CHIBI CHARACTER ILLUSTRATIONS (SVG)
+         * ============================================================================
+         */
+        const CHARACTERS = [
+            {
+                id: 'mario',
+                name: 'Mario',
+                color: '#EF4444',
+                svg: `
+                <svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-md">
+                    <!-- Body & Blue Overalls -->
+                    <rect x="34" y="72" width="52" height="36" rx="16" fill="#EF4444" stroke="#7F1D1D" stroke-width="3"/>
+                    <path d="M40,74 L48,74 L48,84 L72,84 L72,74 L80,74 L80,108 L40,108 Z" fill="#2563EB" stroke="#1E3A8A" stroke-width="2.5" stroke-linejoin="round"/>
+                    <!-- Gold Overall Buttons -->
+                    <circle cx="48" cy="88" r="3.5" fill="#FACC15" stroke="#854D0E" stroke-width="1.5"/>
+                    <circle cx="72" cy="88" r="3.5" fill="#FACC15" stroke="#854D0E" stroke-width="1.5"/>
+                    <!-- Brown Hair Sideburns -->
+                    <ellipse cx="28" cy="54" rx="7" ry="11" fill="#78350F" stroke="#451A03" stroke-width="2.5"/>
+                    <ellipse cx="92" cy="54" rx="7" ry="11" fill="#78350F" stroke="#451A03" stroke-width="2.5"/>
+                    <!-- Chibi Face -->
+                    <circle cx="60" cy="54" r="31" fill="#FDE68A" stroke="#92400E" stroke-width="3"/>
+                    <!-- Red Cap -->
+                    <path d="M26,44 Q28,14 60,14 Q92,14 94,44 Z" fill="#EF4444" stroke="#7F1D1D" stroke-width="3"/>
+                    <!-- Cap Brim -->
+                    <path d="M28,42 Q60,34 96,43 Q96,49 60,46 Q28,49 28,42 Z" fill="#DC2626" stroke="#7F1D1D" stroke-width="2.5"/>
+                    <!-- White Emblem Circle + M -->
+                    <circle cx="62" cy="27" r="9.5" fill="#FFFFFF" stroke="#7F1D1D" stroke-width="2"/>
+                    <text x="62" y="31.5" text-anchor="middle" font-size="12" font-weight="900" fill="#EF4444" font-family="sans-serif">M</text>
+                    <!-- Bright Blue Eyes -->
+                    <ellipse cx="47" cy="52" rx="4.5" ry="6" fill="#1E293B"/>
+                    <circle cx="47" cy="52" r="2.5" fill="#3B82F6"/>
+                    <circle cx="45.5" cy="49.5" r="1.8" fill="#FFFFFF"/>
+                    <ellipse cx="73" cy="52" rx="4.5" ry="6" fill="#1E293B"/>
+                    <circle cx="73" cy="52" r="2.5" fill="#3B82F6"/>
+                    <circle cx="71.5" cy="49.5" r="1.8" fill="#FFFFFF"/>
+                    <!-- Rosy Cheeks -->
+                    <ellipse cx="37" cy="61" rx="4.5" ry="2.8" fill="#FDA4AF"/>
+                    <ellipse cx="83" cy="61" rx="4.5" ry="2.8" fill="#FDA4AF"/>
+                    <!-- Iconic Mustache -->
+                    <path d="M40,66 Q45,73 51,68 Q56,73 60,68 Q64,73 69,68 Q75,73 80,66 Q70,61 60,63 Q50,61 40,66 Z" fill="#451A03"/>
+                    <!-- Round Nose -->
+                    <ellipse cx="60" cy="59" rx="7.5" ry="5.5" fill="#FBBF24" stroke="#92400E" stroke-width="2.2"/>
+                    <!-- White Gloved Hands Gripping Rope -->
+                    <circle cx="84" cy="90" r="9" fill="#FFFFFF" stroke="#334155" stroke-width="2.8"/>
+                    <circle cx="96" cy="88" r="9" fill="#FFFFFF" stroke="#334155" stroke-width="2.8"/>
+                </svg>`
+            },
+            {
+                id: 'luigi',
+                name: 'Luigi',
+                color: '#22C55E',
+                svg: `
+                <svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-md">
+                    <!-- Body & Dark Blue Overalls -->
+                    <rect x="35" y="71" width="50" height="37" rx="16" fill="#22C55E" stroke="#14532D" stroke-width="3"/>
+                    <path d="M41,73 L49,73 L49,83 L71,83 L71,73 L79,73 L79,108 L41,108 Z" fill="#1D4ED8" stroke="#1E3A8A" stroke-width="2.5" stroke-linejoin="round"/>
+                    <!-- Gold Overall Buttons -->
+                    <circle cx="49" cy="87" r="3.5" fill="#FACC15" stroke="#854D0E" stroke-width="1.5"/>
+                    <circle cx="71" cy="87" r="3.5" fill="#FACC15" stroke="#854D0E" stroke-width="1.5"/>
+                    <!-- Brown Hair Sideburns -->
+                    <ellipse cx="29" cy="54" rx="6.5" ry="11" fill="#78350F" stroke="#451A03" stroke-width="2.5"/>
+                    <ellipse cx="91" cy="54" rx="6.5" ry="11" fill="#78350F" stroke="#451A03" stroke-width="2.5"/>
+                    <!-- Slightly Taller Chibi Face -->
+                    <rect x="30" y="23" width="60" height="62" rx="30" fill="#FDE68A" stroke="#92400E" stroke-width="3"/>
+                    <!-- Green Cap -->
+                    <path d="M27,42 Q29,11 60,11 Q91,11 93,42 Z" fill="#22C55E" stroke="#14532D" stroke-width="3"/>
+                    <!-- Cap Brim -->
+                    <path d="M29,40 Q60,32 95,41 Q95,47 60,44 Q29,47 29,40 Z" fill="#16A34A" stroke="#14532D" stroke-width="2.5"/>
+                    <!-- White Emblem Circle + L -->
+                    <circle cx="62" cy="25" r="9.5" fill="#FFFFFF" stroke="#14532D" stroke-width="2"/>
+                    <text x="62" y="29.5" text-anchor="middle" font-size="12" font-weight="900" fill="#16A34A" font-family="sans-serif">L</text>
+                    <!-- Energetic Eyes -->
+                    <ellipse cx="47" cy="51" rx="4.5" ry="6" fill="#1E293B"/>
+                    <circle cx="47" cy="51" r="2.5" fill="#3B82F6"/>
+                    <circle cx="45.5" cy="48.5" r="1.8" fill="#FFFFFF"/>
+                    <ellipse cx="73" cy="51" rx="4.5" ry="6" fill="#1E293B"/>
+                    <circle cx="73" cy="51" r="2.5" fill="#3B82F6"/>
+                    <circle cx="71.5" cy="48.5" r="1.8" fill="#FFFFFF"/>
+                    <!-- Rosy Cheeks -->
+                    <ellipse cx="37" cy="60" rx="4.5" ry="2.8" fill="#FDA4AF"/>
+                    <ellipse cx="83" cy="60" rx="4.5" ry="2.8" fill="#FDA4AF"/>
+                    <!-- Smooth Curved Luigi Mustache -->
+                    <path d="M41,65 Q50,72 60,66 Q70,72 79,65 Q70,60 60,62 Q50,60 41,65 Z" fill="#451A03"/>
+                    <!-- Slightly Longer Nose -->
+                    <ellipse cx="60" cy="58" rx="6.5" ry="6" fill="#FBBF24" stroke="#92400E" stroke-width="2.2"/>
+                    <!-- White Gloved Hands -->
+                    <circle cx="84" cy="90" r="9" fill="#FFFFFF" stroke="#334155" stroke-width="2.8"/>
+                    <circle cx="96" cy="88" r="9" fill="#FFFFFF" stroke="#334155" stroke-width="2.8"/>
+                </svg>`
+            },
+            {
+                id: 'peach',
+                name: 'Peach',
+                color: '#F472B6',
+                svg: `
+                <svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-md">
+                    <!-- Flowing Blonde Back Hair -->
+                    <path d="M24,48 Q16,82 28,104 L92,104 Q104,82 96,48 Z" fill="#FACC15" stroke="#A16207" stroke-width="3" stroke-linejoin="round"/>
+                    <!-- Pink Royal Dress -->
+                    <path d="M36,74 L84,74 L92,108 L28,108 Z" fill="#F472B6" stroke="#9D174D" stroke-width="3" stroke-linejoin="round"/>
+                    <path d="M44,74 Q60,86 76,74" fill="#FBCFE8" stroke="#9D174D" stroke-width="2"/>
+                    <!-- Sapphire Brooch -->
+                    <circle cx="60" cy="84" r="5" fill="#38BDF8" stroke="#FFFFFF" stroke-width="1.8"/>
+                    <!-- Chibi Face -->
+                    <circle cx="60" cy="54" r="30" fill="#FEF3C7" stroke="#B45309" stroke-width="3"/>
+                    <!-- Blonde Bangs -->
+                    <path d="M30,50 Q32,24 60,24 Q88,24 90,50 Q78,36 68,45 Q60,34 52,45 Q42,36 30,50 Z" fill="#FACC15" stroke="#A16207" stroke-width="2.5" stroke-linejoin="round"/>
+                    <!-- Golden Crown -->
+                    <polygon points="44,25 46,9 54,18 60,7 66,18 74,9 76,25" fill="#FBBF24" stroke="#92400E" stroke-width="2.5" stroke-linejoin="round"/>
+                    <circle cx="60" cy="18" r="2.5" fill="#EF4444"/>
+                    <circle cx="49" cy="20" r="2" fill="#38BDF8"/>
+                    <circle cx="71" cy="20" r="2" fill="#38BDF8"/>
+                    <!-- Big Sparkling Blue Eyes -->
+                    <ellipse cx="46" cy="54" rx="4.5" ry="6" fill="#1E293B"/>
+                    <circle cx="46" cy="54" r="2.8" fill="#38BDF8"/>
+                    <circle cx="44.5" cy="51.5" r="1.8" fill="#FFFFFF"/>
+                    <ellipse cx="74" cy="54" rx="4.5" ry="6" fill="#1E293B"/>
+                    <circle cx="74" cy="54" r="2.8" fill="#38BDF8"/>
+                    <circle cx="72.5" cy="51.5" r="1.8" fill="#FFFFFF"/>
+                    <!-- Pink Blush & Cute Smile -->
+                    <ellipse cx="36" cy="62" rx="5" ry="3" fill="#FDA4AF"/>
+                    <ellipse cx="84" cy="62" rx="5" ry="3" fill="#FDA4AF"/>
+                    <path d="M54,65 Q60,71 66,65" fill="none" stroke="#E11D48" stroke-width="2.6" stroke-linecap="round"/>
+                    <!-- White Opera Gloves Gripping Rope -->
+                    <circle cx="84" cy="90" r="9" fill="#FFFFFF" stroke="#9D174D" stroke-width="2.6"/>
+                    <circle cx="96" cy="88" r="9" fill="#FFFFFF" stroke="#9D174D" stroke-width="2.6"/>
+                </svg>`
+            },
+            {
+                id: 'yoshi',
+                name: 'Yoshi',
+                color: '#10B981',
+                svg: `
+                <svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-md">
+                    <!-- Red Saddle Shell on Back -->
+                    <ellipse cx="34" cy="80" rx="14" ry="12" fill="#EF4444" stroke="#FFFFFF" stroke-width="3"/>
+                    <!-- Orange Spikes -->
+                    <polygon points="32,36 22,30 34,24" fill="#F97316" stroke="#9A3412" stroke-width="2.2" stroke-linejoin="round"/>
+                    <polygon points="30,50 18,46 31,38" fill="#F97316" stroke="#9A3412" stroke-width="2.2" stroke-linejoin="round"/>
+                    <polygon points="30,64 19,62 31,53" fill="#F97316" stroke="#9A3412" stroke-width="2.2" stroke-linejoin="round"/>
+                    <!-- Green Dino Body & White Belly -->
+                    <rect x="36" y="70" width="46" height="36" rx="18" fill="#22C55E" stroke="#14532D" stroke-width="3"/>
+                    <path d="M54,72 Q78,74 78,105 L54,105 Z" fill="#FFFFFF"/>
+                    <!-- Orange Boot -->
+                    <ellipse cx="56" cy="107" rx="13" ry="7" fill="#F97316" stroke="#9A3412" stroke-width="2.5"/>
+                    <!-- Yoshi Head & Big Round Snout -->
+                    <circle cx="52" cy="46" r="24" fill="#22C55E" stroke="#14532D" stroke-width="3"/>
+                    <!-- White Cheek -->
+                    <ellipse cx="52" cy="58" rx="18" ry="13" fill="#FFFFFF"/>
+                    <!-- Big Green Snout -->
+                    <ellipse cx="78" cy="52" rx="22" ry="18" fill="#22C55E" stroke="#14532D" stroke-width="3"/>
+                    <!-- Nostrils -->
+                    <circle cx="76" cy="43" r="2.2" fill="#14532D"/>
+                    <circle cx="85" cy="44" r="2.2" fill="#14532D"/>
+                    <!-- Happy Dino Smile -->
+                    <path d="M58,62 Q74,70 88,60" fill="none" stroke="#14532D" stroke-width="2.6" stroke-linecap="round"/>
+                    <!-- Big Cute Eyes on Top -->
+                    <ellipse cx="48" cy="30" rx="8" ry="11" fill="#FFFFFF" stroke="#14532D" stroke-width="2.8"/>
+                    <ellipse cx="50" cy="31" rx="3.8" ry="5.5" fill="#1E293B"/>
+                    <circle cx="48.5" cy="28.5" r="1.8" fill="#FFFFFF"/>
+                    <ellipse cx="62" cy="31" rx="8" ry="11" fill="#FFFFFF" stroke="#14532D" stroke-width="2.8"/>
+                    <ellipse cx="64" cy="32" rx="3.8" ry="5.5" fill="#1E293B"/>
+                    <circle cx="62.5" cy="29.5" r="1.8" fill="#FFFFFF"/>
+                    <!-- Green Hands Gripping Rope -->
+                    <circle cx="84" cy="88" r="8.5" fill="#22C55E" stroke="#14532D" stroke-width="2.8"/>
+                    <circle cx="96" cy="86" r="8.5" fill="#22C55E" stroke="#14532D" stroke-width="2.8"/>
+                </svg>`
+            }
+        ];
+
+        /**
+         * ============================================================================
+         * 2. SYNTHESIZED SOUND EFFECTS (WEB AUDIO API - NO EXTERNAL ASSETS)
+         * ============================================================================
+         */
+        let audioCtx = null;
+        let soundEnabled = true;
+
+        function ensureAudio() {
+            if (!audioCtx) {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                if (AudioContext) audioCtx = new AudioContext();
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('sound-icon').textContent = soundEnabled ? '🔊' : '🔇';
+        }
+
+        function playTone(freq, type, duration, delay = 0, vol = 0.15) {
+            if (!soundEnabled) return;
+            try {
+                ensureAudio();
+                if (!audioCtx) return;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+                gain.gain.setValueAtTime(vol, audioCtx.currentTime + delay);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + duration);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(audioCtx.currentTime + delay);
+                osc.stop(audioCtx.currentTime + delay + duration);
+            } catch (e) {}
+        }
+
+        function sfxCorrect() {
+            playTone(523.25, 'sine', 0.12, 0, 0.16);
+            playTone(659.25, 'sine', 0.12, 0.08, 0.16);
+            playTone(783.99, 'triangle', 0.22, 0.16, 0.18);
+        }
+
+        function sfxWrong() {
+            playTone(220, 'sawtooth', 0.16, 0, 0.14);
+            playTone(175, 'sawtooth', 0.22, 0.12, 0.14);
+        }
+
+        function sfxRoundEnd() {
+            playTone(587.33, 'triangle', 0.15, 0, 0.18);
+            playTone(783.99, 'triangle', 0.15, 0.14, 0.18);
+            playTone(1046.50, 'triangle', 0.35, 0.28, 0.2);
+        }
+
+        /**
+         * ============================================================================
+         * 3. PARTICLE CELEBRATION EFFECTS (CANVAS)
+         * ============================================================================
+         */
+        const fxCanvas = document.getElementById('fx-canvas');
+        const fxCtx = fxCanvas.getContext('2d');
+        let particles = [];
+
+        function resizeFxCanvas() {
+            fxCanvas.width = window.innerWidth;
+            fxCanvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeFxCanvas);
+        resizeFxCanvas();
+
+        function spawnBurst(x, y, color) {
+            const palette = [color, '#FACC15', '#34D399', '#60A5FA', '#F472B6'];
+            for (let i = 0; i < 22; i++) {
+                const angle = (Math.PI * 2 * i) / 22 + (Math.random() * 0.3);
+                const speed = 3 + Math.random() * 6;
+                particles.push({
+                    x,
+                    y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed - 2,
+                    size: 5 + Math.random() * 5,
+                    color: palette[i % palette.length],
+                    life: 1.0
+                });
+            }
+        }
+
+        function updateParticles() {
+            fxCtx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += 0.25;
+                p.life -= 0.03;
+                if (p.life <= 0) {
+                    particles.splice(i, 1);
+                    continue;
+                }
+                fxCtx.globalAlpha = p.life;
+                fxCtx.fillStyle = p.color;
+                fxCtx.beginPath();
+                fxCtx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                fxCtx.fill();
+            }
+            fxCtx.globalAlpha = 1.0;
+            requestAnimationFrame(updateParticles);
+        }
+        requestAnimationFrame(updateParticles);
+
+        /**
+         * ============================================================================
+         * 4. HK P6 PERCENTAGE <-> DECIMAL QUESTION BANK GENERATOR
+         * ============================================================================
+         */
+        function shuffleArray(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        function formatNum(n) {
+            return parseFloat(n.toFixed(6)).toString();
+        }
+
+        function createPctToDecQuestion(pctVal, tier = 1) {
+            const dec = formatNum(pctVal / 100);
+            const candidates = new Set();
+
+            // Core P6 decimal-point & percentage-sign distractors
+            candidates.add(formatNum(pctVal / 10));
+            candidates.add(formatNum(pctVal / 1000));
+            candidates.add(formatNum(pctVal));
+
+            if (tier === 1) {
+                // BASIC traps: forgetting leading zero (4% -> 0.4) or multiplying instead of dividing
+                candidates.add(formatNum(pctVal * 10));
+                if (pctVal < 10) {
+                    candidates.add('0.' + formatNum(pctVal).replace('.', ''));
+                }
+                candidates.add(formatNum((pctVal + 5) / 100));
+            } else if (tier === 2) {
+                // ADVANCE traps: misplacing decimal on .5% or >100% (e.g., 12.5% -> 1.25 or 0.0125; 120% -> 12 or 0.12)
+                candidates.add(formatNum(pctVal / 10000));
+                candidates.add(formatNum(pctVal * 10));
+                if (pctVal >= 100) {
+                    candidates.add(formatNum((pctVal - 100) / 100));
+                }
+            } else {
+                // MASTER traps: sub-1% zero-count confusion (0.25% -> 0.025, 0.00025, 0.25)
+                candidates.add(formatNum(pctVal / 10000));
+                candidates.add(formatNum(pctVal / 100000));
+                candidates.add(formatNum(pctVal / 10));
+            }
+
+            candidates.delete(dec);
+            const distractors = shuffleArray([...candidates]).slice(0, 3);
+            while (distractors.length < 3) {
+                const fallback = formatNum((pctVal + (distractors.length + 1) * 10) / 100);
+                if (fallback !== dec && !distractors.includes(fallback)) distractors.push(fallback);
+            }
+
+            const tierHint = tier === 1
+                ? 'move decimal point 2 places LEFT'
+                : tier === 2
+                    ? 'watch the whole number / thousandths place (÷ 100)'
+                    : 'count leading zeros carefully after moving 2 places LEFT';
+
+            return {
+                direction: 'PCT_TO_DEC',
+                typeLabel: 'CONVERT TO DECIMAL',
+                prompt: `${formatNum(pctVal)}%`,
+                correct: dec,
+                options: [dec, ...distractors],
+                explanation: `${formatNum(pctVal)}% = ${formatNum(pctVal)} ÷ 100 = ${dec} (${tierHint}).`
+            };
+        }
+
+        function createDecToPctQuestion(decVal, tier = 1) {
+            const pctNum = formatNum(decVal * 100);
+            const correct = `${pctNum}%`;
+            const candidates = new Set();
+
+            // Core P6 decimal-point & percentage-sign distractors
+            candidates.add(`${formatNum(decVal * 10)}%`);
+            candidates.add(`${formatNum(decVal * 1000)}%`);
+            candidates.add(`${formatNum(decVal)}%`);
+
+            if (tier === 1) {
+                // BASIC traps: 0.4 -> 4% instead of 40%, or 0.05 -> 50%
+                candidates.add(`${formatNum(decVal / 10)}%`);
+                candidates.add(`${formatNum(decVal * 100 + 10)}%`);
+            } else if (tier === 2) {
+                // ADVANCE traps: 1.25 -> 12.5% or 1250%; 0.125 -> 125% or 1.25%
+                candidates.add(`${formatNum(decVal * 10000)}%`);
+                candidates.add(`${formatNum(decVal / 10)}%`);
+            } else {
+                // MASTER traps: 0.0025 -> 2.5%, 25%, or 0.025%
+                candidates.add(`${formatNum(decVal * 10000)}%`);
+                candidates.add(`${formatNum(decVal * 100000)}%`);
+                candidates.add(`${formatNum(decVal * 10)}%`);
+            }
+
+            candidates.delete(correct);
+            const distractors = shuffleArray([...candidates]).slice(0, 3);
+            while (distractors.length < 3) {
+                const fallback = `${formatNum(decVal * 100 + (distractors.length + 1) * 10)}%`;
+                if (fallback !== correct && !distractors.includes(fallback)) distractors.push(fallback);
+            }
+
+            const tierHint = tier === 1
+                ? 'move decimal point 2 places RIGHT'
+                : tier === 2
+                    ? 'multiply by 100% (keep extra tenths or >100%)'
+                    : 'move 2 places RIGHT — sub-0.01 decimals stay under 1%';
+
+            return {
+                direction: 'DEC_TO_PCT',
+                typeLabel: 'CONVERT TO PERCENTAGE',
+                prompt: `${formatNum(decVal)}`,
+                correct: correct,
+                options: [correct, ...distractors],
+                explanation: `${formatNum(decVal)} = ${formatNum(decVal)} × 100% = ${correct} (${tierHint}).`
+            };
+        }
+
+        function getTierName(roundNum) {
+            if (roundNum === 1) return 'BASIC 🌱';
+            if (roundNum === 2) return 'ADVANCE ⚡';
+            return 'MASTER 👑';
+        }
+
+        function generateRoundQuestionBank(roundNum) {
+            // Level 1 (BASIC): Whole-number percentages (4% - 95%) & clean 1-to-2 decimal place numbers
+            const basicPct = [4, 5, 8, 12, 15, 20, 25, 35, 42, 48, 50, 65, 75, 80, 95];
+            const basicDec = [0.03, 0.06, 0.09, 0.14, 0.18, 0.24, 0.3, 0.45, 0.52, 0.6, 0.72, 0.85, 0.9];
+
+            // Level 2 (ADVANCE): Tenths percentages (2.5%, 12.5%, 37.5%) & >100% percentages (120%, 175%, 250%)
+            const advancePct = [1.5, 2.5, 7.5, 12.5, 37.5, 62.5, 87.5, 105, 120, 145, 175, 225, 250];
+            const advanceDec = [0.015, 0.025, 0.045, 0.125, 0.375, 0.625, 0.875, 1.05, 1.4, 1.85, 2.5];
+
+            // Level 3 (MASTER / EXPERT): Mixes all question types (Basic + Advance + Sub-1% & complex >100%)
+            const expertOnlyPct = [0.05, 0.2, 0.25, 0.5, 0.75, 0.8, 1.25, 3.75, 6.25, 18.75, 31.25, 112.5, 204.5, 305];
+            const expertOnlyDec = [0.0005, 0.002, 0.0025, 0.005, 0.0075, 0.008, 0.0125, 0.0375, 0.1875, 1.125, 2.045, 3.05];
+
+            const tier = roundNum === 1 ? 1 : (roundNum === 2 ? 2 : 3);
+            let pctPool = basicPct;
+            let decPool = basicDec;
+
+            if (tier === 2) {
+                pctPool = advancePct;
+                decPool = advanceDec;
+            } else if (tier === 3) {
+                pctPool = [...basicPct, ...advancePct, ...expertOnlyPct];
+                decPool = [...basicDec, ...advanceDec, ...expertOnlyDec];
+            }
+
+            const shuffledPct = shuffleArray(pctPool);
+            const shuffledDec = shuffleArray(decPool);
+            const bank = [];
+
+            for (let i = 0; i < 40; i++) {
+                const usePctToDec = tier === 3
+                    ? Math.random() < 0.5
+                    : ((roundNum % 2 === 1) ? (i % 2 === 0) : (i % 2 === 1));
+                if (usePctToDec) {
+                    const base = shuffledPct[i % shuffledPct.length];
+                    bank.push(createPctToDecQuestion(base, tier));
+                } else {
+                    const base = shuffledDec[i % shuffledDec.length];
+                    bank.push(createDecToPctQuestion(base, tier));
+                }
+            }
+            return bank;
+        }
+
+        /**
+         * ============================================================================
+         * 5. GAME STATE & CONFIGURATION
+         * ============================================================================
+         */
+        const ROUND_DURATION = 45;
+        const QUESTION_TIME_LIMIT = 10.0;
+        const ROPE_STEP = 18;
+        const ROPE_MAX = 140;
+
+        const state = {
+            mode: '1P', // '1P' or '2P'
+            p1Char: CHARACTERS[0],
+            p2Char: CHARACTERS[1],
+            round: 1,
+            levelsUnlocked: false,
+            roundTimeLeft: ROUND_DURATION,
+            ropeOffset: 0, // negative = P1 pulls left, positive = P2 pulls right
+            isPlaying: false,
+            questionBank: [],
+            historyLog: [],
+            p1: {
+                qIndex: 0,
+                qTimeLeft: QUESTION_TIME_LIMIT,
+                score: 0,
+                correctCount: 0,
+                streak: 0,
+                locked: false,
+                currentOptions: []
+            },
+            p2: {
+                qIndex: 0,
+                qTimeLeft: QUESTION_TIME_LIMIT,
+                score: 0,
+                correctCount: 0,
+                streak: 0,
+                locked: false,
+                currentOptions: [],
+                cpuThinkTimer: 0
+            }
+        };
+
+        let mainLoopInterval = null;
+
+        /**
+         * ============================================================================
+         * 6. SETUP & CHARACTER SELECTION UI
+         * ============================================================================
+         */
+        function assignRandomCpuCharacter(excludeId) {
+            const available = CHARACTERS.filter(c => c.id !== excludeId);
+            const picked = available[Math.floor(Math.random() * available.length)] || CHARACTERS[1];
+            state.p2Char = picked;
+            document.getElementById('p2-selected-name').textContent = '???';
+            document.getElementById('cpu-auto-name').textContent = '???';
+            document.getElementById('cpu-auto-avatar').textContent = '?';
+        }
+
+        function initCharacterGrids() {
+            const p1Grid = document.getElementById('p1-char-grid');
+            const p2Grid = document.getElementById('p2-char-grid');
+            const cpuAutoPreview = document.getElementById('cpu-auto-preview');
+            p1Grid.innerHTML = '';
+            p2Grid.innerHTML = '';
+
+            if (state.mode === '1P') {
+                p2Grid.classList.add('hidden');
+                cpuAutoPreview.classList.remove('hidden');
+                cpuAutoPreview.classList.add('flex');
+                document.getElementById('p2-selected-name').textContent = '???';
+                document.getElementById('cpu-auto-name').textContent = '???';
+                document.getElementById('cpu-auto-avatar').textContent = '?';
+            } else {
+                p2Grid.classList.remove('hidden');
+                cpuAutoPreview.classList.add('hidden');
+                cpuAutoPreview.classList.remove('flex');
+            }
+
+            CHARACTERS.forEach(char => {
+                // Player 1 Button
+                const btn1 = document.createElement('button');
+                const isSelected1 = state.p1Char.id === char.id;
+                btn1.className = `btn-kawaii rounded-2xl p-1.5 flex flex-col items-center cursor-pointer border-3 ${
+                    isSelected1 ? 'border-rose-500 bg-white scale-105' : 'border-rose-200 bg-white/70 opacity-80 hover:opacity-100'
+                }`;
+                btn1.innerHTML = `
+                    <div class="w-12 h-12 sm:w-14 sm:h-14">${char.svg}</div>
+                    <span class="text-[11px] font-black text-slate-700 mt-0.5">${char.name}</span>
+                `;
+                btn1.onclick = () => {
+                    ensureAudio();
+                    playTone(520, 'sine', 0.08);
+                    state.p1Char = char;
+                    document.getElementById('p1-selected-name').textContent = char.name;
+                    if (state.mode === '1P' && state.p2Char.id === char.id) {
+                        assignRandomCpuCharacter(char.id);
+                    }
+                    initCharacterGrids();
+                };
+                p1Grid.appendChild(btn1);
+
+                // Player 2 Button (Only interactive in 2P mode)
+                if (state.mode === '2P') {
+                    const btn2 = document.createElement('button');
+                    const isSelected2 = state.p2Char.id === char.id;
+                    btn2.className = `btn-kawaii rounded-2xl p-1.5 flex flex-col items-center cursor-pointer border-3 ${
+                        isSelected2 ? 'border-blue-500 bg-white scale-105' : 'border-blue-200 bg-white/70 opacity-80 hover:opacity-100'
+                    }`;
+                    btn2.innerHTML = `
+                        <div class="w-12 h-12 sm:w-14 sm:h-14">${char.svg}</div>
+                        <span class="text-[11px] font-black text-slate-700 mt-0.5">${char.name}</span>
+                    `;
+                    btn2.onclick = () => {
+                        ensureAudio();
+                        playTone(580, 'sine', 0.08);
+                        state.p2Char = char;
+                        document.getElementById('p2-selected-name').textContent = char.name;
+                        initCharacterGrids();
+                    };
+                    p2Grid.appendChild(btn2);
+                }
+            });
+        }
+
+        function chooseModeAndProceed(mode) {
+            ensureAudio();
+            playTone(620, 'sine', 0.08);
+            state.mode = mode;
+
+            const badge = document.getElementById('p2-role-badge');
+            const stepModeBadge = document.getElementById('char-step-mode-badge');
+
+            if (mode === '1P') {
+                badge.textContent = 'CPU RIVAL (RIGHT)';
+                stepModeBadge.textContent = '1 PLAYER VS CPU';
+                assignRandomCpuCharacter(state.p1Char.id);
+            } else {
+                badge.textContent = 'PLAYER 2 (RIGHT)';
+                stepModeBadge.textContent = '2 PLAYERS DUEL';
+            }
+
+            initCharacterGrids();
+            showScreen('screen-characters');
+        }
+
+        function showScreen(screenId) {
+            ['screen-setup', 'screen-characters', 'screen-game', 'screen-round-over', 'screen-summary'].forEach(id => {
+                const el = document.getElementById(id);
+                if (id === screenId) {
+                    el.classList.remove('hidden');
+                    if (id === 'screen-game') el.classList.add('flex');
+                } else {
+                    el.classList.add('hidden');
+                    el.classList.remove('flex');
+                }
+            });
+
+            const inGameOrEnd = screenId !== 'screen-setup' && screenId !== 'screen-characters';
+            document.getElementById('btn-restart').classList.toggle('hidden', !inGameOrEnd);
+            document.getElementById('btn-home').classList.toggle('hidden', !inGameOrEnd);
+        }
+
+        /**
+         * ============================================================================
+         * 7. MATCH & ROUND LIFECYCLE
+         * ============================================================================
+         */
+        function startMatch() {
+            ensureAudio();
+            clearInterval(mainLoopInterval);
+
+            state.round = 1;
+            state.levelsUnlocked = false;
+            state.ropeOffset = 0;
+            state.historyLog = [];
+            state.p1.score = 0;
+            state.p1.correctCount = 0;
+            state.p1.streak = 0;
+            state.p2.score = 0;
+            state.p2.correctCount = 0;
+            state.p2.streak = 0;
+
+            beginRound(1);
+        }
+
+        function startSpecificLevel(levelRound) {
+            state.historyLog = [];
+            state.p1.score = 0;
+            state.p1.correctCount = 0;
+            state.p1.streak = 0;
+            state.p2.score = 0;
+            state.p2.correctCount = 0;
+            state.p2.streak = 0;
+            beginRound(levelRound);
+        }
+
+        function restartCurrentGame() {
+            startMatch();
+        }
+
+        function returnToMenu() {
+            clearInterval(mainLoopInterval);
+            state.isPlaying = false;
+            showScreen('screen-setup');
+        }
+
+        function beginRound(roundNum) {
+            clearInterval(mainLoopInterval);
+
+            state.round = roundNum;
+            state.roundTimeLeft = ROUND_DURATION;
+            state.ropeOffset = 0;
+            state.isPlaying = true;
+            state.questionBank = generateRoundQuestionBank(roundNum);
+
+            // Reset independent player question positions
+            state.p1.qIndex = 0;
+            state.p1.qTimeLeft = QUESTION_TIME_LIMIT;
+            state.p1.locked = false;
+
+            state.p2.qIndex = 0;
+            state.p2.qTimeLeft = QUESTION_TIME_LIMIT;
+            state.p2.locked = false;
+            state.p2.cpuThinkTimer = getRandomCpuDelay();
+
+            // Setup Stage Avatars & HUD
+            const p2DisplayName = state.mode === '1P' ? `CPU (${state.p2Char.name})` : state.p2Char.name;
+            const tierLabel = getTierName(roundNum);
+            document.getElementById('hud-p1-name').textContent = state.p1Char.name;
+            document.getElementById('hud-p2-name').textContent = p2DisplayName;
+            document.getElementById('hud-p1-score').textContent = state.p1.score;
+            document.getElementById('hud-p2-score').textContent = state.p2.score;
+            document.getElementById('hud-round-badge').textContent = `ROUND ${roundNum} • ${tierLabel}`;
+            document.getElementById('hud-timer').textContent = `${ROUND_DURATION}s`;
+            document.getElementById('p2-panel-badge').innerHTML = state.mode === '1P'
+                ? `CPU • Q<span id="p2-q-num">1</span>`
+                : `P2 • Q<span id="p2-q-num">1</span>`;
+
+            document.getElementById('stage-p1-avatar').innerHTML = state.p1Char.svg;
+            document.getElementById('stage-p2-avatar').innerHTML = state.p2Char.svg;
+            updateRopeVisual();
+
+            showScreen('screen-game');
+            renderPlayerQuestion('p1');
+            renderPlayerQuestion('p2');
+
+            // 100ms precision game tick
+            mainLoopInterval = setInterval(gameTick, 100);
+        }
+
+        function getRandomCpuDelay() {
+            // Fair Primary 6 student pace: ~3.2s to 5.8s per question
+            return 3.2 + Math.random() * 2.6;
+        }
+
+        function gameTick() {
+            if (!state.isPlaying) return;
+
+            // 1. Update 45s Round Timer
+            state.roundTimeLeft = Math.max(0, state.roundTimeLeft - 0.1);
+            const timerEl = document.getElementById('hud-timer');
+            timerEl.textContent = `${Math.ceil(state.roundTimeLeft)}s`;
+            if (state.roundTimeLeft <= 10) {
+                timerEl.classList.add('text-rose-600');
+            } else {
+                timerEl.classList.remove('text-rose-600');
+            }
+
+            if (state.roundTimeLeft <= 0) {
+                endCurrentRound();
+                return;
+            }
+
+            // 2. Independent Player 1 Per-Question Countdown
+            if (!state.p1.locked) {
+                state.p1.qTimeLeft = Math.max(0, state.p1.qTimeLeft - 0.1);
+                updatePlayerTimerBar('p1', state.p1.qTimeLeft);
+                if (state.p1.qTimeLeft <= 0) {
+                    handleTimeout('p1');
+                }
+            }
+
+            // 3. Independent Player 2 / CPU Per-Question Countdown
+            if (!state.p2.locked) {
+                state.p2.qTimeLeft = Math.max(0, state.p2.qTimeLeft - 0.1);
+                updatePlayerTimerBar('p2', state.p2.qTimeLeft);
+
+                if (state.mode === '1P') {
+                    state.p2.cpuThinkTimer -= 0.1;
+                    if (state.p2.cpuThinkTimer <= 0) {
+                        executeCpuMove();
+                        return;
+                    }
+                }
+
+                if (state.p2.qTimeLeft <= 0) {
+                    handleTimeout('p2');
+                }
+            }
+        }
+
+        function updatePlayerTimerBar(playerKey, timeLeft) {
+            const pct = (timeLeft / QUESTION_TIME_LIMIT) * 100;
+            document.getElementById(`${playerKey}-q-bar`).style.width = `${pct}%`;
+            document.getElementById(`${playerKey}-q-time-text`).textContent = `${timeLeft.toFixed(1)}s`;
+        }
+
+        /**
+         * ============================================================================
+         * 8. INDEPENDENT QUESTION RENDERING & SHUFFLED OPTIONS
+         * ============================================================================
+         */
+        function getQuestionForIndex(idx) {
+            if (idx >= state.questionBank.length) {
+                state.questionBank = state.questionBank.concat(generateRoundQuestionBank(state.round));
+            }
+            return state.questionBank[idx];
+        }
+
+        function recordQuestionAttempt(q, playerKey, chosenOption, isCorrect) {
+            const playerName = playerKey === 'p1'
+                ? state.p1Char.name
+                : (state.mode === '1P' ? `CPU (${state.p2Char.name})` : state.p2Char.name);
+
+            state.historyLog.push({
+                ...q,
+                playerKey,
+                playerName,
+                chosen: chosenOption,
+                isCorrect
+            });
+        }
+
+        function renderPlayerQuestion(playerKey) {
+            const pState = state[playerKey];
+            const q = getQuestionForIndex(pState.qIndex);
+
+            // Independently shuffle the 4 answer choices for each player
+            pState.currentOptions = shuffleArray(q.options);
+            pState.qTimeLeft = QUESTION_TIME_LIMIT;
+            pState.locked = false;
+
+            const qNumEl = document.getElementById(`${playerKey}-q-num`);
+            if (qNumEl) qNumEl.textContent = pState.qIndex + 1;
+
+            document.getElementById(`${playerKey}-q-type`).textContent = q.typeLabel;
+            document.getElementById(`${playerKey}-q-text`).textContent = q.prompt;
+            document.getElementById(`${playerKey}-streak`).textContent = pState.streak >= 2 ? `🔥 ${pState.streak} Streak!` : '';
+            updatePlayerTimerBar(playerKey, QUESTION_TIME_LIMIT);
+
+            const fbEl = document.getElementById(`${playerKey}-feedback`);
+            fbEl.classList.add('hidden');
+
+            const optionsContainer = document.getElementById(`${playerKey}-options`);
+            optionsContainer.innerHTML = '';
+
+            const labels = ['A', 'B', 'C', 'D'];
+            const isCpu = (playerKey === 'p2' && state.mode === '1P');
+
+            pState.currentOptions.forEach((optText, i) => {
+                const btn = document.createElement('button');
+                btn.className = `option-btn bg-white hover:bg-amber-50 border-3 border-slate-200 rounded-2xl py-3 sm:py-4 px-2 font-black text-lg sm:text-2xl text-slate-800 flex items-center justify-center gap-2 ${
+                    isCpu ? 'cursor-default opacity-90' : 'cursor-pointer'
+                }`;
+                btn.innerHTML = `
+                    <span class="text-xs font-extrabold px-2 py-0.5 rounded-lg ${
+                        playerKey === 'p1' ? 'bg-rose-100 text-rose-600' : 'bg-blue-100 text-blue-600'
+                    }">${labels[i]}</span>
+                    <span>${optText}</span>
+                `;
+                if (!isCpu) {
+                    btn.onclick = () => submitAnswer(playerKey, optText, btn);
+                }
+                optionsContainer.appendChild(btn);
+            });
+        }
+
+        function executeCpuMove() {
+            const p2 = state.p2;
+            const q = getQuestionForIndex(p2.qIndex);
+            // CPU has ~75% accuracy
+            const cpuGetsItRight = Math.random() < 0.75;
+            let chosen = q.correct;
+            if (!cpuGetsItRight) {
+                const wrongs = p2.currentOptions.filter(o => o !== q.correct);
+                chosen = wrongs[Math.floor(Math.random() * wrongs.length)];
+            }
+            const btns = document.getElementById('p2-options').querySelectorAll('button');
+            let targetBtn = null;
+            btns.forEach(b => {
+                if (b.textContent.includes(chosen)) targetBtn = b;
+            });
+            submitAnswer('p2', chosen, targetBtn);
+        }
+
+        function submitAnswer(playerKey, chosenOption, btnEl) {
+            if (!state.isPlaying) return;
+            const pState = state[playerKey];
+            if (pState.locked) return;
+
+            pState.locked = true;
+            const q = getQuestionForIndex(pState.qIndex);
+            const isCorrect = chosenOption === q.correct;
+            recordQuestionAttempt(q, playerKey, chosenOption, isCorrect);
+
+            const panel = document.getElementById(`panel-${playerKey}`);
+            const fbEl = document.getElementById(`${playerKey}-feedback`);
+
+            if (isCorrect) {
+                // Balanced speed bonus in 2P mode (+2 if answered within 3s, +1 within 6s)
+                let speedBonus = 0;
+                if (state.mode === '2P') {
+                    const elapsed = QUESTION_TIME_LIMIT - pState.qTimeLeft;
+                    if (elapsed <= 3.0) speedBonus = 2;
+                    else if (elapsed <= 6.0) speedBonus = 1;
+                }
+                const pointsEarned = 10 + speedBonus;
+
+                pState.score += pointsEarned;
+                pState.correctCount += 1;
+                pState.streak += 1;
+
+                if (btnEl) {
+                    btnEl.classList.remove('bg-white', 'border-slate-200');
+                    btnEl.classList.add('bg-emerald-400', 'border-emerald-600', 'text-white');
+                }
+
+                fbEl.textContent = speedBonus > 0
+                    ? `⚡ +${pointsEarned} (FAST +${speedBonus}!)`
+                    : '✨ +10 PULL!';
+                fbEl.className = 'absolute inset-0 rounded-2xl flex items-center justify-center font-black text-2xl sm:text-3xl bg-emerald-500/85 text-white animate-pop';
+                fbEl.classList.remove('hidden');
+
+                panel.classList.remove('flash-correct');
+                void panel.offsetWidth;
+                panel.classList.add('flash-correct');
+
+                sfxCorrect();
+                pullRope(playerKey, true);
+
+                // Particle burst on player's side
+                const rect = panel.getBoundingClientRect();
+                spawnBurst(rect.left + rect.width / 2, rect.top + rect.height / 2, playerKey === 'p1' ? '#FF5E7E' : '#3B82F6');
+            } else {
+                pState.streak = 0;
+
+                if (btnEl) {
+                    btnEl.classList.remove('bg-white', 'border-slate-200');
+                    btnEl.classList.add('bg-rose-500', 'border-rose-700', 'text-white');
+                }
+
+                fbEl.textContent = '💦 SLIP!';
+                fbEl.className = 'absolute inset-0 rounded-2xl flex items-center justify-center font-black text-2xl sm:text-3xl bg-rose-600/85 text-white animate-pop';
+                fbEl.classList.remove('hidden');
+
+                panel.classList.remove('animate-shake', 'flash-wrong');
+                void panel.offsetWidth;
+                panel.classList.add('animate-shake', 'flash-wrong');
+
+                sfxWrong();
+                pullRope(playerKey, false);
+            }
+
+            // Update HUD scores immediately
+            document.getElementById('hud-p1-score').textContent = state.p1.score;
+            document.getElementById('hud-p2-score').textContent = state.p2.score;
+
+            // Immediately advance ONLY this player to their next question
+            setTimeout(() => {
+                if (!state.isPlaying) return;
+                pState.qIndex += 1;
+                if (playerKey === 'p2' && state.mode === '1P') {
+                    pState.cpuThinkTimer = getRandomCpuDelay();
+                }
+                renderPlayerQuestion(playerKey);
+            }, 420);
+        }
+
+        function handleTimeout(playerKey) {
+            if (!state.isPlaying) return;
+            const pState = state[playerKey];
+            if (pState.locked) return;
+
+            pState.locked = true;
+            pState.streak = 0;
+            const q = getQuestionForIndex(pState.qIndex);
+            recordQuestionAttempt(q, playerKey, 'Time Out', false);
+
+            const panel = document.getElementById(`panel-${playerKey}`);
+            const fbEl = document.getElementById(`${playerKey}-feedback`);
+            fbEl.textContent = '⏰ TIME UP!';
+            fbEl.className = 'absolute inset-0 rounded-2xl flex items-center justify-center font-black text-2xl sm:text-3xl bg-amber-500/90 text-white animate-pop';
+            fbEl.classList.remove('hidden');
+
+            panel.classList.remove('animate-shake');
+            void panel.offsetWidth;
+            panel.classList.add('animate-shake');
+
+            sfxWrong();
+
+            setTimeout(() => {
+                if (!state.isPlaying) return;
+                pState.qIndex += 1;
+                if (playerKey === 'p2' && state.mode === '1P') {
+                    pState.cpuThinkTimer = getRandomCpuDelay();
+                }
+                renderPlayerQuestion(playerKey);
+            }, 420);
+        }
+
+        /**
+         * ============================================================================
+         * 9. ROPE PHYSICS & CHARACTER ANIMATIONS
+         * ============================================================================
+         */
+        function pullRope(playerKey, isSuccess) {
+            const p1Avatar = document.getElementById('stage-p1-avatar');
+            const p2Avatar = document.getElementById('stage-p2-avatar');
+
+            if (playerKey === 'p1') {
+                if (isSuccess) {
+                    state.ropeOffset = Math.max(-ROPE_MAX, state.ropeOffset - ROPE_STEP);
+                    triggerAvatarAnim(p1Avatar, 'animate-pull-left');
+                } else {
+                    state.ropeOffset = Math.min(ROPE_MAX, state.ropeOffset + Math.round(ROPE_STEP * 0.5));
+                    triggerAvatarAnim(p1Avatar, 'animate-stumble');
+                }
+            } else {
+                if (isSuccess) {
+                    state.ropeOffset = Math.min(ROPE_MAX, state.ropeOffset + ROPE_STEP);
+                    triggerAvatarAnim(p2Avatar, 'animate-pull-right');
+                } else {
+                    state.ropeOffset = Math.max(-ROPE_MAX, state.ropeOffset - Math.round(ROPE_STEP * 0.5));
+                    triggerAvatarAnim(p2Avatar, 'animate-stumble');
+                }
+            }
+
+            updateRopeVisual();
+        }
+
+        function triggerAvatarAnim(el, animClass) {
+            el.classList.remove('animate-pull-left', 'animate-pull-right', 'animate-stumble');
+            void el.offsetWidth;
+            el.classList.add(animClass);
+            setTimeout(() => {
+                el.classList.remove(animClass);
+            }, 460);
+        }
+
+        function updateRopeVisual() {
+            const assembly = document.getElementById('tug-assembly');
+            assembly.style.transform = `translateX(${state.ropeOffset}px)`;
+        }
+
+        function getRopeAdvantageText() {
+            const p2Name = state.mode === '1P' ? `CPU (${state.p2Char.name})` : state.p2Char.name;
+            if (state.ropeOffset <= -15) {
+                return `Rope Pulled Left: ${state.p1Char.name} has the advantage!`;
+            } else if (state.ropeOffset >= 15) {
+                return `Rope Pulled Right: ${p2Name} has the advantage!`;
+            }
+            return 'Rope Position: Balanced Center Tie!';
+        }
+
+        /**
+         * ============================================================================
+         * 10. ROUND END & POST-MATCH SOLUTION REVIEW
+         * ============================================================================
+         */
+        function endCurrentRound() {
+            // Always go straight to the Result & Solution screen after each round
+            finishMatchEarly();
+        }
+
+        function replaySameRound() {
+            state.historyLog = [];
+            state.p1.score = 0;
+            state.p1.correctCount = 0;
+            state.p1.streak = 0;
+            state.p2.score = 0;
+            state.p2.correctCount = 0;
+            state.p2.streak = 0;
+            beginRound(state.round);
+        }
+
+        function startNextRoundNow() {
+            state.historyLog = [];
+            state.p1.score = 0;
+            state.p1.correctCount = 0;
+            state.p1.streak = 0;
+            state.p2.score = 0;
+            state.p2.correctCount = 0;
+            state.p2.streak = 0;
+            beginRound(state.round + 1);
+        }
+
+        function finishMatchEarly() {
+            state.isPlaying = false;
+            clearInterval(mainLoopInterval);
+            sfxRoundEnd();
+
+            const p2Name = state.mode === '1P' ? `CPU (${state.p2Char.name})` : state.p2Char.name;
+            let winnerHeadline = "🤝 DRAW MATCH!";
+            let winnerChar = null;
+            let playerWonRound = false;
+
+            if (state.p1.score > state.p2.score) {
+                winnerHeadline = `🏆 ${state.p1Char.name.toUpperCase()} WINS!`;
+                winnerChar = state.p1Char;
+                playerWonRound = true;
+            } else if (state.p2.score > state.p1.score) {
+                winnerHeadline = `🏆 ${p2Name.toUpperCase()} WINS!`;
+                winnerChar = state.p2Char;
+                if (state.mode === '2P') playerWonRound = true;
+            } else if (state.ropeOffset < -10) {
+                winnerHeadline = `🏆 ${state.p1Char.name.toUpperCase()} WINS BY ROPE!`;
+                winnerChar = state.p1Char;
+                playerWonRound = true;
+            } else if (state.ropeOffset > 10) {
+                winnerHeadline = `🏆 ${p2Name.toUpperCase()} WINS BY ROPE!`;
+                winnerChar = state.p2Char;
+                if (state.mode === '2P') playerWonRound = true;
+            }
+
+            if (playerWonRound || state.round > 1) {
+                state.levelsUnlocked = true;
+            }
+
+            const trophySvg = `
+                <svg viewBox="0 0 80 90" class="w-16 h-16 sm:w-20 sm:h-20 drop-shadow-lg animate-float">
+                    <!-- Trophy Handles -->
+                    <path d="M22,22 Q8,22 8,36 Q8,48 24,48" fill="none" stroke="#F59E0B" stroke-width="5" stroke-linecap="round"/>
+                    <path d="M58,22 Q72,22 72,36 Q72,48 56,48" fill="none" stroke="#F59E0B" stroke-width="5" stroke-linecap="round"/>
+                    <!-- Trophy Cup -->
+                    <path d="M20,14 L60,14 L55,46 Q52,60 40,60 Q28,60 25,46 Z" fill="#FACC15" stroke="#B45309" stroke-width="3" stroke-linejoin="round"/>
+                    <!-- Cup Shine -->
+                    <path d="M27,20 L33,20 L30,44 L26,44 Z" fill="#FEF08A" opacity="0.85"/>
+                    <!-- Star Emblem -->
+                    <polygon points="40,24 43,32 51,32 45,37 47,45 40,40 33,45 35,37 29,32 37,32" fill="#FFFFFF" stroke="#D97706" stroke-width="1.2"/>
+                    <!-- Stem & Pedestal -->
+                    <rect x="35" y="60" width="10" height="12" fill="#F59E0B" stroke="#B45309" stroke-width="2.5"/>
+                    <rect x="24" y="72" width="32" height="10" rx="4" fill="#78350F" stroke="#451A03" stroke-width="2.5"/>
+                    <rect x="30" y="75" width="20" height="4" rx="1" fill="#FDE047"/>
+                </svg>
+            `;
+
+            const showcaseEl = document.getElementById('summary-trophy-showcase');
+            if (winnerChar) {
+                showcaseEl.innerHTML = `
+                    <div class="relative inline-flex items-end justify-center bg-gradient-to-b from-amber-100 to-yellow-200/80 px-6 pt-3 pb-2 rounded-3xl border-4 border-amber-400 shadow-lg">
+                        <div class="w-24 h-24 sm:w-28 sm:h-28 animate-idle">${winnerChar.svg}</div>
+                        <div class="-ml-5 mb-1 z-10">${trophySvg}</div>
+                    </div>
+                `;
+            } else {
+                showcaseEl.innerHTML = `
+                    <div class="relative inline-flex items-end justify-center gap-1 bg-gradient-to-b from-amber-100 to-yellow-200/80 px-5 pt-3 pb-2 rounded-3xl border-4 border-amber-400 shadow-lg">
+                        <div class="w-20 h-20 sm:w-24 sm:h-24 animate-idle">${state.p1Char.svg}</div>
+                        <div class="mb-1 z-10">${trophySvg}</div>
+                        <div class="w-20 h-20 sm:w-24 sm:h-24 animate-idle" style="transform: scaleX(-1);">${state.p2Char.svg}</div>
+                    </div>
+                `;
+            }
+
+            const currentTier = getTierName(state.round);
+            const nextTier = getTierName(state.round + 1);
+            document.getElementById('summary-winner-text').textContent = winnerHeadline;
+            document.getElementById('summary-subtitle').textContent = `${getRopeAdvantageText()} • Round ${state.round} (${currentTier})`;
+
+            const levelPanel = document.getElementById('level-unlock-panel');
+            const btnReplaySame = document.getElementById('btn-replay-same');
+            const btnNextLevel = document.getElementById('btn-next-level');
+
+            if (state.levelsUnlocked) {
+                levelPanel.classList.remove('hidden');
+                btnReplaySame.classList.add('hidden');
+                btnNextLevel.classList.add('hidden');
+            } else {
+                levelPanel.classList.add('hidden');
+                btnReplaySame.classList.remove('hidden');
+                btnNextLevel.classList.remove('hidden');
+                btnReplaySame.textContent = `Play Again (${currentTier}) 🔄`;
+                btnNextLevel.textContent = `Next Round: ${nextTier} ⚡`;
+            }
+
+            document.getElementById('sum-p1-name').textContent = state.p1Char.name;
+            document.getElementById('sum-p1-score').textContent = state.p1.score;
+            document.getElementById('sum-p1-acc').textContent = `${state.p1.correctCount} Correct`;
+
+            document.getElementById('sum-p2-name').textContent = p2Name;
+            document.getElementById('sum-p2-score').textContent = state.p2.score;
+            document.getElementById('sum-p2-acc').textContent = `${state.p2.correctCount} Correct`;
+
+            // Populate step-by-step solutions separated by player
+            const reviewContainer = document.getElementById('summary-review-container');
+            reviewContainer.innerHTML = '';
+
+            const buildPlayerSection = (playerKey, title, badgeClass, borderClass) => {
+                const attempts = state.historyLog.filter(item => item.playerKey === playerKey);
+                const section = document.createElement('div');
+                section.className = `bg-white rounded-2xl border-2 ${borderClass} p-3 shadow-sm`;
+
+                const header = document.createElement('div');
+                header.className = 'flex items-center justify-between mb-2.5 pb-1.5 border-b border-slate-100';
+                header.innerHTML = `
+                    <span class="${badgeClass} text-white font-black text-xs sm:text-sm px-3 py-0.5 rounded-full">${title}</span>
+                    <span class="text-xs font-extrabold text-slate-500">${attempts.length} Question${attempts.length === 1 ? '' : 's'}</span>
+                `;
+                section.appendChild(header);
+
+                const list = document.createElement('div');
+                list.className = 'space-y-2';
+
+                if (attempts.length === 0) {
+                    list.innerHTML = `<div class="text-xs sm:text-sm font-bold text-slate-400 text-center py-3">No questions answered yet.</div>`;
+                } else {
+                    attempts.forEach((item, index) => {
+                        const isWrong = !item.isCorrect;
+                        const wrongBadgeHtml = isWrong
+                            ? `<span class="bg-rose-100 text-rose-700 font-black text-xs sm:text-sm px-2.5 py-0.5 rounded-lg border border-rose-300 line-through">Your Answer: ${item.chosen}</span>`
+                            : '';
+
+                        const row = document.createElement('div');
+                        row.className = isWrong
+                            ? 'bg-rose-50/90 border-2 border-rose-400 rounded-xl p-2.5 flex flex-col gap-1.5'
+                            : 'bg-slate-50/80 border border-slate-200 rounded-xl p-2.5 flex flex-col gap-1.5';
+                        row.innerHTML = `
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <span class="${isWrong ? 'bg-rose-500 text-white' : 'bg-slate-200 text-slate-700'} font-black text-xs px-2 py-0.5 rounded-md">#${index + 1}</span>
+                                <span class="font-black text-base ${isWrong ? 'text-rose-900' : 'text-slate-800'}">${item.prompt}</span>
+                                <span class="text-slate-400 font-bold">➔</span>
+                                ${wrongBadgeHtml}
+                                <span class="bg-emerald-100 text-emerald-800 font-black text-sm sm:text-base px-2 py-0.5 rounded-lg border border-emerald-300">✓ ${item.correct}</span>
+                            </div>
+                            <div class="text-xs font-bold ${isWrong ? 'text-rose-800' : 'text-slate-600'}">
+                                ${item.explanation}
+                            </div>
+                        `;
+                        list.appendChild(row);
+                    });
+                }
+
+                section.appendChild(list);
+                return section;
+            };
+
+            if (state.mode === '1P') {
+                reviewContainer.className = 'max-h-72 overflow-y-auto space-y-3 pr-1';
+                reviewContainer.appendChild(
+                    buildPlayerSection('p1', `${state.p1Char.name} (Your Review)`, 'bg-rose-500', 'border-rose-300')
+                );
+            } else {
+                reviewContainer.className = 'max-h-80 overflow-y-auto grid grid-cols-1 md:grid-cols-2 gap-3 pr-1';
+                reviewContainer.appendChild(
+                    buildPlayerSection('p1', `PLAYER 1 • ${state.p1Char.name}`, 'bg-rose-500', 'border-rose-300')
+                );
+                reviewContainer.appendChild(
+                    buildPlayerSection('p2', `PLAYER 2 • ${state.p2Char.name}`, 'bg-blue-500', 'border-blue-300')
+                );
+            }
+
+            showScreen('screen-summary');
+        }
+
+        // Initialize UI on window load
+        window.onload = function () {
+            initCharacterGrids();
+            showScreen('screen-setup');
+        };
+    </script>
+</body>
+</html>
